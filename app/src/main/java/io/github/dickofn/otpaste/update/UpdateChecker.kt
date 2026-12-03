@@ -13,7 +13,14 @@ import kotlinx.coroutines.withContext
 
 const val RELEASES_URL = "https://api.github.com/repos/dickofn/otpaste/releases/latest"
 
-private const val ASSET_PREFIX = "https://github.com/"
+/** Only this repo's own release downloads are accepted, not any github.com URL. */
+private const val ASSET_PREFIX = "https://github.com/dickofn/otpaste/releases/download/"
+
+/**
+ * Sent on every request instead of the default Dalvik one, which names the phone model and
+ * Android build. [appVersion] is passed in so this stays testable on the JVM.
+ */
+fun userAgent(appVersion: String): String = "OTPaste/$appVersion"
 
 sealed interface UpdateState {
     data object Checking : UpdateState
@@ -43,7 +50,7 @@ fun decide(installed: String, httpStatus: Int, body: String?): UpdateState {
     return if (remote <= local) {
         UpdateState.UpToDate
     } else {
-        UpdateState.Available(release.tag.removePrefix("v"), apkUrl, release.apkSize)
+        UpdateState.Available(release.tag.trim().removePrefix("v"), apkUrl, release.apkSize)
     }
 }
 
@@ -72,6 +79,7 @@ object UpdateChecker {
                 connection.connectTimeout = TIMEOUT_MS
                 connection.readTimeout = TIMEOUT_MS
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
+                connection.setRequestProperty("User-Agent", userAgent(installed))
                 val status = connection.responseCode
                 responded = true
                 val body = if (status == 200) connection.inputStream.bufferedReader().use { it.readText() } else null

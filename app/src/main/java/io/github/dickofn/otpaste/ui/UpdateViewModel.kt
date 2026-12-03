@@ -14,7 +14,12 @@ import io.github.dickofn.otpaste.update.ApkInstaller
 import io.github.dickofn.otpaste.update.ReadyApk
 import io.github.dickofn.otpaste.update.UpdateChecker
 import io.github.dickofn.otpaste.update.UpdateState
+import io.github.dickofn.otpaste.update.outranks
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** What the download half of the update section is doing. */
 sealed interface DownloadUi {
@@ -37,6 +42,10 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = Prefs(app)
     private var autoChecked = false
 
+    // The download and the folder scan both touch cacheDir/updates; one at a time, so a scan's
+    // cleanup never deletes the `.part` of a download in progress.
+    private val disk = Mutex()
+
     var check: UpdateState? by mutableStateOf(null)
         private set
     var download: DownloadUi by mutableStateOf(DownloadUi.None)
@@ -46,7 +55,10 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         findDownloaded()
     }
 
-    /** The one automatic check per app start, and only when 24 h have passed since the last. */
+    /**
+     * The one automatic check per app start, and only when 24 h have passed since the last check
+     * that got an answer. A failed or offline check is not counted, so the next start tries again.
+     */
     fun autoCheck() {
         if (autoChecked) return
         autoChecked = true
@@ -57,11 +69,16 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
 
     fun checkNow() {
         if (check == UpdateState.Checking || download is DownloadUi.Running) return
+        // A failed download would otherwise hide this check's result.
+        if (download == DownloadUi.Failed) download = DownloadUi.None
         check = UpdateState.Checking
         viewModelScope.launch {
             val result = UpdateChecker.check(BuildConfig.VERSION_NAME)
-            prefs.lastUpdateCheckMillis = System.currentTimeMillis()
+            if (result == UpdateState.UpToDate || result is UpdateState.Available) {
+                prefs.lastUpdateCheckMillis = System.currentTimeMillis()
+            }
             check = result
+            if (result is UpdateState.Available) dropStaleApk(result)
         }
     }
 
@@ -69,8 +86,10 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         if (download is DownloadUi.Running) return
         download = DownloadUi.Running(0)
         viewModelScope.launch {
-            val apk = ApkDownloader.download(getApplication(), available) { percent ->
-                download = DownloadUi.Running(percent)
+            val apk = disk.withLock {
+                ApkDownloader.download(getApplication(), available, BuildConfig.VERSION_NAME) { percent ->
+                    download = DownloadUi.Running(percent)
+                }
             }
             download = if (apk != null) DownloadUi.Ready(apk) else DownloadUi.Failed
         }
@@ -78,7 +97,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Installs the ready APK, or sends the user to allow "install unknown apps" first. */
     fun install(context: Context) {
-        val apk = (download as? DownloadUi.Ready)?.apk ?: (download as? DownloadUi.NeedsPermission)?.apk ?: return
+        val apk = readyApk() ?: return
         if (ApkInstaller.canInstall(context)) {
             ApkInstaller.install(context, apk.file)
         } else {
@@ -98,12 +117,35 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         findDownloaded()
     }
 
+    private fun readyApk(): ReadyApk? =
+        (download as? DownloadUi.Ready)?.apk ?: (download as? DownloadUi.NeedsPermission)?.apk
+
+    /** A downloaded APK older than a version the check just found is no longer worth installing. */
+    private suspend fun dropStaleApk(available: UpdateState.Available) {
+        val apk = readyApk() ?: return
+        if (!outranks(available.version, apk.version)) return
+        download = DownloadUi.None
+        disk.withLock { withContext(Dispatchers.IO) { ApkDownloader.discard(apk) } }
+    }
+
     private fun findDownloaded() {
-        val apk = ApkDownloader.findReady(getApplication(), BuildConfig.VERSION_NAME)
-        if (apk != null) {
-            download = DownloadUi.Ready(apk)
-        } else if (download is DownloadUi.Ready || download is DownloadUi.NeedsPermission) {
-            download = DownloadUi.None
+        viewModelScope.launch {
+            val apk = disk.withLock {
+                withContext(Dispatchers.IO) { ApkDownloader.findReady(getApplication(), BuildConfig.VERSION_NAME) }
+            }
+            // A download that started while the folder was read decides the state itself.
+            if (download is DownloadUi.Running) return@launch
+            val available = check as? UpdateState.Available
+            if (apk != null && available != null && outranks(available.version, apk.version)) {
+                disk.withLock { withContext(Dispatchers.IO) { ApkDownloader.discard(apk) } }
+                if (readyApk() != null) download = DownloadUi.None
+                return@launch
+            }
+            if (apk != null) {
+                download = DownloadUi.Ready(apk)
+            } else if (readyApk() != null) {
+                download = DownloadUi.None
+            }
         }
     }
 

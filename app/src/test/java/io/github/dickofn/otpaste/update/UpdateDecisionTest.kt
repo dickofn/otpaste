@@ -65,6 +65,27 @@ class UpdateDecisionTest {
     }
 
     @Test
+    fun assetMustBeInThisReposReleases() {
+        val otherRepo = """{"tag_name":"v1.0.1","assets":[{"name":"otpaste-1.0.1.apk","size":100,""" +
+            """"browser_download_url":"https://github.com/someone/else/releases/download/v1.0.1/otpaste-1.0.1.apk"}]}"""
+        assertEquals("bad asset url", failedReason(decide("1.0.0", 200, otherRepo)))
+        val notADownload = """{"tag_name":"v1.0.1","assets":[{"name":"otpaste-1.0.1.apk","size":100,""" +
+            """"browser_download_url":"https://github.com/dickofn/otpaste/blob/main/otpaste-1.0.1.apk"}]}"""
+        assertEquals("bad asset url", failedReason(decide("1.0.0", 200, notADownload)))
+    }
+
+    @Test
+    fun tagWithSpacesGivesACleanVersion() {
+        val state = decide("1.0.0", 200, rel(" v1.0.1 ", "otpaste-1.0.1.apk"))
+        assertEquals("1.0.1", (state as UpdateState.Available).version)
+    }
+
+    @Test
+    fun userAgentNamesOnlyTheApp() {
+        assertEquals("OTPaste/1.2.3", userAgent("1.2.3"))
+    }
+
+    @Test
     fun devBuildCountsAsZero() {
         assertTrue(decide("0.0.0-dev", 200, rel("v1.0.0", "otpaste-1.0.0.apk")) is UpdateState.Available)
         assertTrue(decide("garbage", 200, rel("v0.0.1", "otpaste-0.0.1.apk")) is UpdateState.Available)
