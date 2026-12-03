@@ -6,21 +6,30 @@ plugins {
 }
 
 // -PversionName=1.2.3 sets the name; the code is major*10000 + minor*100 + patch.
-// A non-numeric suffix ("-dev", "-rc1") is ignored; anything unparseable gives 1.
-val appVersionName: String = (findProperty("versionName") as String?) ?: "0.0.0-dev"
+// An explicit -PversionName must be MAJOR.MINOR.PATCH with an optional -suffix
+// ("1.2.3", "1.2.3-rc1"); anything else fails the build. Only the unset default
+// "0.0.0-dev" gets the fallback code 1.
+val versionPattern = Regex("^([0-9]+)\\.([0-9]+)\\.([0-9]+)(-[0-9A-Za-z.]+)?$")
+val explicitVersionName: String? = findProperty("versionName") as String?
+val appVersionName: String = explicitVersionName ?: "0.0.0-dev"
 val appVersionCode: Int = run {
-    val match = Regex("^([0-9]+)\\.([0-9]+)\\.([0-9]+)").find(appVersionName)
-    val parts = match?.groupValues?.drop(1)?.map { it.toIntOrNull() }
-    if (parts == null || parts.any { it == null }) {
+    val match = versionPattern.find(appVersionName)
+    if (explicitVersionName != null && match == null) {
+        throw GradleException(
+            "-PversionName=\"$explicitVersionName\" is not MAJOR.MINOR.PATCH with an optional " +
+                "-suffix (for example 1.2.3 or 1.2.3-rc1). Drop any leading \"v\".",
+        )
+    }
+    if (match == null) {
         1
     } else {
-        val (major, minor, patch) = parts.map { it!! }
+        val (major, minor, patch) = match.groupValues.subList(1, 4).map { it.toInt() }
         (major * 10000 + minor * 100 + patch).coerceAtLeast(1)
     }
 }
 
 // Release signing: environment variables first, then keystore.properties at the repo root.
-// When neither is present the release build stays unsigned.
+// When none of the four is present the release build stays unsigned; a partial set fails.
 val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -34,8 +43,28 @@ val signingFile = signingValue("KEYSTORE_FILE", "KEYSTORE_FILE")
 val signingStorePassword = signingValue("KEYSTORE_PASSWORD", "KEYSTORE_PASSWORD")
 val signingKeyAlias = signingValue("KEY_ALIAS", "KEY_ALIAS")
 val signingKeyPassword = signingValue("KEY_PASSWORD", "KEY_PASSWORD")
-val hasReleaseSigning = signingFile != null && signingStorePassword != null &&
-    signingKeyAlias != null && signingKeyPassword != null
+val signingValues = mapOf(
+    "KEYSTORE_FILE" to signingFile,
+    "KEYSTORE_PASSWORD" to signingStorePassword,
+    "KEY_ALIAS" to signingKeyAlias,
+    "KEY_PASSWORD" to signingKeyPassword,
+)
+val missingSigningKeys = signingValues.filterValues { it == null }.keys
+val hasReleaseSigning = missingSigningKeys.isEmpty()
+
+// A partial set is a mistake, not "unsigned on purpose". Checked in a task graph
+// callback so debug builds and unit tests never trip it; only a requested release
+// task fails.
+gradle.taskGraph.whenReady {
+    val releaseRequested = allTasks.any { it.project == project && it.name.contains("Release") }
+    if (releaseRequested && missingSigningKeys.isNotEmpty() && missingSigningKeys.size < signingValues.size) {
+        throw GradleException(
+            "Release signing is partly configured. Missing: ${missingSigningKeys.joinToString(", ")}. " +
+                "Set all four (KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) " +
+                "or none for an unsigned build.",
+        )
+    }
+}
 
 android {
     namespace = "io.github.dickofn.otpaste"

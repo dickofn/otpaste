@@ -41,4 +41,8 @@ unchecked task, with superpowers:subagent-driven-development.
 ./gradlew testDebugUnitTest      # detector, semver, release parsing
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew lintDebug
+./gradlew assembleRelease -PversionName=X.Y.Z   # local release build, unsigned unless
+                                                # KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS,
+                                                # KEY_PASSWORD are all set (a partial set fails)
+git tag vX.Y.Z && git push origin vX.Y.Z        # release.yml builds, signs, publishes the APK
 ```
