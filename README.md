@@ -7,8 +7,10 @@ code, and copies it to the clipboard before you have switched apps.
 SMS arrives ─▶ code found ─▶ on your clipboard ─▶ paste
 ```
 
-- **Private.** SMS text and codes never leave the phone and are never written to
-  disk. The only network request the app makes is an update check against this
+- **Private.** SMS text and codes never leave the phone, and OTPaste never writes
+  them to disk. (If you turned on Android's own notification history, the system
+  keeps the code notification there, as it does for every other notification.)
+  The only network request the app makes is an update check against this
   repository's public releases.
 - **Small.** One screen, plain Kotlin, no background service. The APK is under 5 MB.
 - **Built for Indonesian SMS** as well as English and Chinese: bank messages full
@@ -48,18 +50,30 @@ to install updates.
 
 ## Which messages work
 
-| Works | Does not work |
-|---|---|
-| SMS from banks, e-commerce, apps (number or name as sender) | WhatsApp messages |
-| Indonesian, English and Chinese text | RCS chat messages in Google Messages |
-| Codes of 4 to 8 digits, or 3+3 split by a space or dash, next to a word like OTP, kode or code | Email |
-| App closed, phone locked | Messages that arrived before you installed, or with no code word in them |
+Works:
 
-Those are not SMS, and Android hides them from other apps. Only live SMS is read
+- SMS from banks, e-commerce and apps (number or name as sender)
+- Indonesian, English and Chinese text
+- Codes of 4 to 8 digits, or 3+3 split by a space or dash, in a message that has
+  a word like OTP, kode or code
+- App closed, phone locked
+
+Does not work:
+
+- WhatsApp messages
+- RCS chat messages in Google Messages
+- Email
+- Messages that arrived before you installed, or with no code word in them
+
+WhatsApp, RCS and email are not SMS, and Android hides them from other apps. Only live SMS is read
 (`RECEIVE_SMS`, never `READ_SMS`), so there is no history of past codes.
 
 If a code arrives late on a Xiaomi, Oppo, Vivo or Samsung phone, turn off battery
 optimisation for OTPaste in its App info.
+
+Android 11 and newer can pause an app you have not opened for a few months, which
+would stop OTPaste copying. While that is on, OTPaste's home screen says so, with
+an **Open settings** button to turn it off.
 
 ## Permissions
 
@@ -89,7 +103,7 @@ before the fix, so it stays fixed.
 Download APK terbaru dari [halaman Releases](https://github.com/dickofn/otpaste/releases/latest).
 
 1. Buka file APK dari aplikasi Files, lalu install. Kalau Play Protect kasih
-   peringatan, tap "Detail lainnya" lalu "Tetap install". Kodenya terbuka di repo ini.
+   peringatan, tap "Detail lainnya" lalu "Tetap instal". Kodenya open source, ada di repo ini.
 2. Buka OTPaste, tap **Izinkan** untuk izin baca SMS masuk, lalu untuk notifikasi.
 3. Tombol Izinkan abu-abu? Buka **Info aplikasi**, tap titik tiga di kanan atas,
    lalu **Izinkan setelan terbatas**. Balik ke OTPaste dan tap **Izinkan** lagi.

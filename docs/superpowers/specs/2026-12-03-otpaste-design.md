@@ -209,9 +209,10 @@ First open                           After setup
 
 | Element | Behaviour |
 |---|---|
-| Setup steps | A granted step shows a check and no button. Both granted: the screen switches to "After setup". Both are required, notifications included: the notification is the only sign of what was copied. A permission revoked later brings setup back |
+| Setup steps | A granted step shows a check and no button. Both granted: the screen switches to "After setup". Both are required, notifications included: the notification is the only sign of what was copied. Notifications count as granted only when the app's notifications are on and the `codes` channel (once it exists) is not blocked; otherwise Allow opens the app's or the channel's notification settings. A permission revoked later brings setup back |
 | Restricted-settings help | Shown only under the condition in 4.3 |
 | Status line | "Aktif. Menunggu SMS." when both permissions are held |
+| Unused-app warning | Shown only while Android may pause the app; button opens that setting. Read with `PackageManagerCompat.getUnusedAppRestrictionsStatus` on every resume; the button starts `IntentCompat.createManageUnusedAppRestrictionsIntent` |
 | Coba deteksi | Runs `OtpExtractor` on the pasted text as it changes. Shows the code or "Tidak ada kode di SMS ini." Nothing is saved |
 | Notifikasi hilang | 1, 5 (default), 15 minutes |
 | Hapus clipboard | Mati, 1, 3, 5 minutes. Default per spike (4.2) |
@@ -266,6 +267,8 @@ Indonesian uses the words people say; loanwords in everyday use stay English.
 | `notif_public` | Code copied | Kode sudah di-copy | 验证码已复制 |
 | `notif_from` | from %s | dari %s | 来自 %s |
 | `action_copy_again` | Copy again | Copy lagi | 再次复制 |
+| `unused_warn` | Android pauses apps you have not opened for a few months. Turn that off for OTPaste so it keeps copying codes. | Android bisa menjeda aplikasi yang lama tidak dibuka. Matikan itu untuk OTPaste supaya kode tetap di-copy. | 安卓会暂停几个月未打开的应用。请为 OTPaste 关闭此功能，以便持续复制验证码。 |
+| `unused_open` | Open settings | Buka setelan | 打开设置 |
 | `try_title` | Try the detector | Coba deteksi | 试试识别 |
 | `try_hint` | Paste an SMS here | Paste SMS di sini | 把短信粘贴到这里 |
 | `try_found` | Code found: %s | Kode ketemu: %s | 识别到验证码：%s |
@@ -293,20 +296,26 @@ Indonesian uses the words people say; loanwords in everyday use stay English.
 
 `set_clip_clear_warn` is shown only if the spike finds that ownership of the
 clip cannot be verified. `notif_public` is the lock-screen version of the
-notification, which never shows the code. The `%s` in `update_failed` is a short
+notification (`VISIBILITY_PRIVATE`), shown when the phone hides sensitive
+notification content on the lock screen; it carries no code. With "show all
+content" Android shows the full notification there, code included, as it does
+for the SMS itself. The `%s` in `update_failed` is a short
 technical reason that is not translated (`HTTP 404`, `no APK in release`,
 `bad version tag`, `TLS error`, `network error`).
 
 ## 7. Updates
 
 ```
-App opens (at most one automatic check per 24 h), or "Cek update" is tapped
+App opens (at most one automatic check per 24 h; only an UpToDate or Available
+answer counts, so a failed check is retried at the next start), or "Cek update" is tapped
    │  GET https://api.github.com/repos/dickofn/otpaste/releases/latest
    │      Accept: application/vnd.github+json     no token
+   │      User-Agent: OTPaste/<versionName>      (not the default, which names the phone)
    ▼
 UpdateState      (plus Checking while the request runs)
    ├─ UpToDate        tag_name <= installed versionName
-   ├─ Available       newer tag AND an asset whose name ends ".apk"
+   ├─ Available       newer tag AND an asset whose name ends ".apk", served from
+   │                  https://github.com/dickofn/otpaste/releases/download/ (else Failed)
    ├─ Offline         UnknownHostException, ConnectException, NoRouteToHostException,
    │                  or SocketTimeoutException before the response started
    ├─ RateLimited     403 or 429
@@ -329,7 +338,11 @@ Release notes are not shown in the app; the version number is enough, and the
 notes live on the release page. Granting "install unknown apps" kills the app on
 some Android versions, so on every resume the update section checks for an
 already downloaded APK of a newer version and offers "Install" straight away
-instead of starting over.
+instead of starting over. The same scan deletes every file there that is not a
+complete APK newer than the installed version (an installed update's APK, older
+ones, `.part` leftovers), and runs off the main thread. A check that finds a
+version newer than the downloaded APK drops that APK, and a new check clears a
+failed download's message so its own result shows.
 
 Version comparison is numeric on `major.minor.patch`; a tag that does not parse
 is `Failed`, not `UpToDate`. The 404 rule comes from Sisaldo, where a 404 once
@@ -390,6 +403,7 @@ app/src/main/java/io/github/dickofn/otpaste/
 | Battery optimisation delays the receiver | Code arrives late on some OEM phones | `SMS_RECEIVED` is exempt from background limits; README notes OEM settings if it happens |
 | Detector misreads a message | Wrong or no code | Coba deteksi, corpus entry, patch release |
 | Lost keystore | No more updates for installed copies | Owner backup, said in the release task |
+| Android pauses the unused app | Set up once and never opened: Android 11+ revokes the SMS permission, 12+ hibernates the app, copying stops silently | Home screen warning with a button to that setting (section 6), shown only while the restriction is on |
 
 ## 11. Where things stand
 
