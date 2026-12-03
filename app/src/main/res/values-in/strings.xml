@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">Kode yang di-copy</string>
+    <string name="notif_copied">Sudah di-copy. Tinggal paste.</string>
+    <string name="notif_tap_to_copy">Tap untuk copy.</string>
+    <string name="notif_public">Kode sudah di-copy</string>
+    <string name="notif_from">dari %s</string>
+    <string name="action_copy_again">Copy lagi</string>
+</resources>

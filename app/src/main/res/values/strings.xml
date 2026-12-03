@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">OTPaste</string>
+    <string name="notif_channel">Copied codes</string>
+    <string name="notif_copied">Copied. Just paste.</string>
+    <string name="notif_tap_to_copy">Tap to copy.</string>
+    <string name="notif_public">Code copied</string>
+    <string name="notif_from">from %s</string>
+    <string name="action_copy_again">Copy again</string>
 </resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">已复制的验证码</string>
+    <string name="notif_copied">已复制，直接粘贴即可。</string>
+    <string name="notif_tap_to_copy">点一下即可复制。</string>
+    <string name="notif_public">验证码已复制</string>
+    <string name="notif_from">来自 %s</string>
+    <string name="action_copy_again">再次复制</string>
+</resources>
