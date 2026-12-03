@@ -18,19 +18,26 @@ object OtpExtractor {
         "(?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{4,8})(?![0-9:/]|[.,-][0-9])",
     )
 
+    // Explicit whitespace set instead of \s: ICU's \s includes NBSP and other Unicode
+    // spaces, the JVM's does not. Listing them keeps both engines in agreement.
+    // Members: space, tab, LF, VT, FF, CR, NBSP, U+1680, U+2000..U+200A, U+2028, U+2029,
+    // U+202F, U+205F, U+3000.
+    private const val SPACE =
+        "[ \t\n\u000B\u000C\r\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]"
+
     private val MONEY = Regex(
-        "(?<![A-Za-z])(rp|idr|usd|sgd|myr|\\$)\\.?\\s*$",
+        "(?<![A-Za-z])(rp|idr|usd|sgd|myr|\\$)\\.?$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 
     private val NOT_CODE = Regex(
         "(?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info:?|rek|rekening|ref|" +
-            "kartu|card|no\\.?)\\s*$",
+            "kartu|card|no\\.?)$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 
     private val YEAR_CTX = Regex(
-        "([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*\\s*$",
+        "([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 

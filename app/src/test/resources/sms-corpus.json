@@ -26,5 +26,7 @@
   {"label":"code word but only money (synthetic)","expected":null,"body":"Pembayaran dengan PIN berhasil. Total Rp 75000 di Toko Maju."},
   {"label":"code word but only a dashed phone number (synthetic)","expected":null,"body":"Jangan berikan kode OTP kepada siapapun. Hubungi 0812-3456-7890 jika ragu."},
   {"label":"exclusion word inside another word (synthetic)","expected":"482913","body":"Kode OTP utk sewa Domino 482913, berlaku 5 menit."},
-  {"label":"empty body","expected":null,"body":""}
+  {"label":"empty body","expected":null,"body":""},
+  {"label":"NBSP between Rp and amount (synthetic)","expected":null,"body":"Kode OTP tidak dikirim. Tagihan Rp\u00a075000 jatuh tempo."},
+  {"label":"NBSP after Hub (synthetic)","expected":null,"body":"Jangan berikan kode OTP ke siapa pun. Hub\u00a01500090"}
 ]

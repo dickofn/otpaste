@@ -155,11 +155,12 @@ CODE_WORD = otp|kode|code|verifi|(?<![A-Za-z])pin(?![A-Za-z])|token|passcode|
             password|sandi|otentikasi|autentikasi|验证码|校验码|动态码|动态密码|确认码
 CANDIDATE = (?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{4,8})(?![0-9:/]|[.,-][0-9])
 before    = the 14 characters in front of the candidate
-MONEY     = (?<![A-Za-z])(rp|idr|usd|sgd|myr|\$)\.?\s*$        tested on `before`
+MONEY     = (?<![A-Za-z])(rp|idr|usd|sgd|myr|\$)\.?SPACE*$       tested on `before`
 NOT_CODE  = (?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info:?|rek|rekening|ref|
-            kartu|card|no\.?)\s*$
-YEAR_CTX  = ([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*\s*$
+            kartu|card|no\.?)SPACE*$
+YEAR_CTX  = ([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*SPACE*$
             applies only to a 4-digit candidate between 1900 and 2099
+SPACE     = [ \t\n\u000B\u000C\r\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]
 score     = 1000 - (distance in characters from candidate start to the nearest
             CODE_WORD start) + (10 if the code has 6 digits)
 result    = highest score, first one on a tie; spaces and dashes removed
@@ -171,7 +172,9 @@ are always Unicode-aware: `\bpin\b` would fail next to a Chinese character on
 the phone while passing on the JVM, and `\d` would match full-width digits on
 the phone only. ASCII classes behave the same on both.
 
-The corpus (`app/src/test/resources/sms-corpus.json`, 28 entries) is the
+`\s` is also avoided, because ICU's `\s` includes NBSP and other Unicode spaces and the JVM's does not; `SPACE` lists them explicitly so both engines agree.
+
+The corpus (`app/src/test/resources/sms-corpus.json`, 30 entries) is the
 acceptance test. Twelve entries are real messages the owner supplied, with the
 digits changed because the repo is public. A message the detector gets wrong in
 the field is fixed by adding it to the corpus first.
@@ -392,7 +395,7 @@ app/src/main/java/io/github/dickofn/otpaste/
 | Piece | State | Waiting on |
 |---|---|---|
 | SMS intake technique | ✅ proven in Sisaldo | - |
-| Detection rules | ✅ 28 of 28 on the corpus (JS reference) | Kotlin port, Task 3 |
+| Detection rules | ✅ 30 of 30 on the corpus (28 by JS reference, 2 added in Task 3) | Kotlin port, Task 3 |
 | Background clipboard write | ❌ unproven | Task 2 spike |
 | Screen, languages, copy | ✅ designed | Task 5 |
 | Updater and release design | ✅ designed | Tasks 6 and 7 |
