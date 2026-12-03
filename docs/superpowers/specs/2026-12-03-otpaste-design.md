@@ -148,26 +148,30 @@ null. One message gives at most one code.
 |---|---|---|---|
 | 1 | The message must contain a code word | `Transfer berhasil. Saldo Rp8.120.450` | null |
 | 2 | Candidates: 4 to 8 digits, or 3+3 digits split by one space or dash. Letters may touch the digits | `ktzb-641207`, `OTP695173`, `731 204` | `641207`, `695173`, `731204` |
-| 3 | Not a candidate: digits that are part of a decimal or grouped number, a time, or a longer number. A 4- or 5-digit run is also skipped when a digit and one space come before it, or one space and 3 or more digits follow it (phone groups are 3 to 4 digits); a 6-to-8-digit run is never skipped for this | `52.310,00`, `7:26PM`, `1234567890`, `0812 3456 7890`, `123 4567` skipped; `10:42 482913` | `482913` |
+| 3 | Not a candidate: digits that are part of a decimal or grouped number, a time, or a longer number. A 4- or 5-digit run is also skipped when a digit and one space come before it, or one space and 3 or more digits follow it (phone groups are 3 to 4 digits; any `SPACE` member counts, NBSP included); a 6-to-8-digit run is never skipped for this | `52.310,00`, `7:26PM`, `1234567890`, `0812 3456 7890`, `123 4567` skipped; `10:42 482913` | `482913` |
 | 4 | Money is never a code | `Rp 75000`, `IDR 52.310,00` | skipped |
-| 5 | Phone, card, account and reference numbers are never a code, including the tail of a dashed number. The field name may carry a colon | `Hub 1500090`, `No Kartu 4410`, `ref 20931`, `No. Rek: 12345678`, `0812-3456-7890` | skipped |
-| 6 | A year inside a date is never a code. A bare `-` or `/` marks a date only after a digit or a month name | `02-Dec-2026`, `02/12/2026` skipped; `AB-2041` | `2041` |
+| 5 | Phone, card, account and reference numbers are never a code, including the tail of a dashed number. The field name may carry a period, a colon or both, with spaces before the colon. A number right after an area code in parentheses is a phone number | `Hub 1500090`, `No Kartu 4410`, `ref 20931`, `No. Rek: 12345678`, `Hub : 1500090`, `Ref. 20931`, `(021) 500 888`, `0812-3456-7890` | skipped |
+| 6 | A year inside a date is never a code. A bare `-` or `/` marks a date only after a digit or a month name | `02-Dec-2026`, `02/12/2026` skipped; `AB-2041`, `AB/2041` | `2041` |
 | 7 | Several left: nearest code word wins; 6 digits gets a small bonus | `Kode OTP 482913 ... ref 20931` | `482913` |
 
 Exact patterns (Kotlin `Regex`, `IGNORE_CASE` on the word lists). They were
 validated against the whole corpus by a JS reference run on 2026-12-03, and the
 corpus test runs them on every build (changed in 1.0.1 for the colon after a field
-name, space-grouped numbers, and the dash before a year):
+name, space-grouped numbers, and the dash before a year; changed after 1.0.1 for
+issues #10 to #12: area codes in parentheses, any `SPACE` in a grouped number, a
+spaced colon or a bare period after a field name, and the slash before a code):
 
 ```
 CODE_WORD = otp|kode|code|verifi|(?<![A-Za-z])pin(?![A-Za-z])|token|passcode|
             password|sandi|otentikasi|autentikasi|验证码|校验码|动态码|动态密码|确认码
-CANDIDATE = (?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{6,8}|(?<![0-9] )[0-9]{4,5}(?! [0-9]{3}))
+CANDIDATE = (?<![0-9.,]|[0-9][:/-])
+            ([0-9]{3}[ -][0-9]{3}|[0-9]{6,8}|(?<![0-9]SPACE)[0-9]{4,5}(?!SPACE[0-9]{3}))
             (?![0-9:/]|[.,-][0-9])
 before    = the 14 characters in front of the candidate
 MONEY     = (?<![A-Za-z])(rp|idr|usd|sgd|myr|\$)\.?SPACE*$       tested on `before`
 NOT_CODE  = (?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info|rek|rekening|ref|
-            kartu|card|no\.?)(\.?:)?SPACE*$
+            kartu|card|no)(\.?SPACE*:|\.)?SPACE*$              tested on `before`
+AREA_CODE = \([+]?[0-9]{2,4}\)SPACE*$                          tested on `before`
 YEAR_CTX  = ((jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*[-/]?|
             [0-9][-/])SPACE*$
             applies only to a 4-digit candidate between 1900 and 2099
@@ -185,7 +189,7 @@ the phone only. ASCII classes behave the same on both.
 
 `\s` is also avoided, because ICU's `\s` includes NBSP and other Unicode spaces and the JVM's does not; `SPACE` lists them explicitly so both engines agree.
 
-The corpus (`app/src/test/resources/sms-corpus.json`, 41 entries) is the
+The corpus (`app/src/test/resources/sms-corpus.json`, 48 entries) is the
 acceptance test. Twelve entries are real messages the owner supplied, with the
 digits changed because the repo is public. A message the detector gets wrong in
 the field is fixed by adding it to the corpus first.

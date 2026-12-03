@@ -39,5 +39,12 @@
   {"label":"6-digit code one space after a clock time (synthetic)","expected":"482913","body":"10:42 482913 adalah kode OTP"},
   {"label":"6-digit code after a date and a clock time (synthetic)","expected":"482913","body":"03/12/2026 10:42 482913 kode OTP Anda"},
   {"label":"6-digit code before a 3-digit number (synthetic)","expected":"482913","body":"Kode OTP 482913 100 detik"},
-  {"label":"6-digit code after a single digit (synthetic)","expected":"482913","body":"Kode OTP 5 482913"}
+  {"label":"6-digit code after a single digit (synthetic)","expected":"482913","body":"Kode OTP 5 482913"},
+  {"label":"3+3 phone number after an area code in parentheses (synthetic)","expected":null,"body":"Kode OTP. Hubungi (021) 500 888"},
+  {"label":"3+3 code right after a code word (synthetic)","expected":"731204","body":"Kode OTP 731 204"},
+  {"label":"NBSP-grouped phone number (synthetic)","expected":null,"body":"Kode OTP. Hubungi 0812 3456 7890"},
+  {"label":"field name with a space before the colon (synthetic)","expected":null,"body":"Kode OTP. Hub : 1500090"},
+  {"label":"field name with a period and no colon (synthetic)","expected":null,"body":"Kode OTP. Ref. 20931"},
+  {"label":"code word with a space before the colon (synthetic)","expected":"482913","body":"Kode OTP : 482913"},
+  {"label":"4-digit code after letters and a slash (synthetic)","expected":"2041","body":"Kode OTP AB/2041"}
 ]

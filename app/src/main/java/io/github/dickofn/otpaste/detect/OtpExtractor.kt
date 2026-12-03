@@ -14,15 +14,6 @@ object OtpExtractor {
         RegexOption.IGNORE_CASE,
     )
 
-    // A 4- or 5-digit run is not a code inside a space-grouped number (phone groups are 3 to 4
-    // digits): not after a digit and one space, and not before one space and 3 more digits
-    // (`0812 3456 7890`, `123 4567`). A 6-to-8-digit run is never rejected for that, so a code one
-    // space from a time, a date or a count still counts (`10:42 482913`, `482913 100 detik`).
-    private val CANDIDATE = Regex(
-        "(?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{6,8}|(?<![0-9] )[0-9]{4,5}(?! [0-9]{3}))" +
-            "(?![0-9:/]|[.,-][0-9])",
-    )
-
     // Explicit whitespace set instead of \s: ICU's \s includes NBSP and other Unicode
     // spaces, the JVM's does not. Listing them keeps both engines in agreement.
     // Members: space, tab, LF, VT, FF, CR, NBSP, U+1680, U+2000..U+200A, U+2028, U+2029,
@@ -30,18 +21,33 @@ object OtpExtractor {
     private const val SPACE =
         "[ \t\n\u000B\u000C\r\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]"
 
+    // A 4- or 5-digit run is not a code inside a space-grouped number (phone groups are 3 to 4
+    // digits): not after a digit and one space, and not before one space and 3 more digits
+    // (`0812 3456 7890`, `123 4567`; any SPACE member counts, NBSP included). A 6-to-8-digit run
+    // is never rejected for that, so a code one space from a time, a date or a count still counts
+    // (`10:42 482913`, `482913 100 detik`). A `/` blocks a run only after a digit (`02/12/2026`),
+    // so `AB/2041` is still a code.
+    private val CANDIDATE = Regex(
+        "(?<![0-9.,]|[0-9][:/-])" +
+            "([0-9]{3}[ -][0-9]{3}|[0-9]{6,8}|(?<![0-9]$SPACE)[0-9]{4,5}(?!$SPACE[0-9]{3}))" +
+            "(?![0-9:/]|[.,-][0-9])",
+    )
+
     private val MONEY = Regex(
         "(?<![A-Za-z])(rp|idr|usd|sgd|myr|\\$)\\.?$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 
-    // A field name, optionally followed by a colon with an optional period before it
-    // (`Rek:`, `No. Rek: `, `No.: `).
+    // A field name, optionally followed by a period, a colon, or both, with spaces allowed before
+    // the colon (`Rek:`, `No. Rek: `, `No.: `, `Hub : `, `Ref. `).
     private val NOT_CODE = Regex(
         "(?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info|rek|rekening|ref|" +
-            "kartu|card|no\\.?)(\\.?:)?$SPACE*$",
+            "kartu|card|no)(\\.?$SPACE*:|\\.)?$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
+
+    // An area code in parentheses (`(021) `, `(+62) `) means the number after it is a phone number.
+    private val AREA_CODE = Regex("\\([+]?[0-9]{2,4}\\)$SPACE*$")
 
     // A bare `-` or `/` marks a date only after a digit or a month name (`02-Dec-`, `02/12/`),
     // so `AB-2041` is still a code.
@@ -66,6 +72,7 @@ object OtpExtractor {
 
             if (MONEY.containsMatchIn(before)) continue
             if (NOT_CODE.containsMatchIn(before)) continue
+            if (AREA_CODE.containsMatchIn(before)) continue
             if (value.length == 4) {
                 val year = value.toInt()
                 if (year in 1900..2099 && YEAR_CTX.containsMatchIn(before)) continue

@@ -46,10 +46,34 @@ class OtpExtractorTest {
     }
     @Test fun `a dash or slash marks a year only after a digit or a month`() {
         assertEquals("2041", OtpExtractor.extract("Kode OTP AB-2041"))
+        assertEquals("2041", OtpExtractor.extract("Kode OTP AB/2041"))
+        assertNull(OtpExtractor.extract("Password diubah 12/2026"))
         assertNull(OtpExtractor.extract("Password diubah 02/12/2026"))
         assertNull(OtpExtractor.extract("Password diubah 02-Dec-2026"))
         assertNull(OtpExtractor.extract("Password diubah Dec/2026"))
         assertNull(OtpExtractor.extract("Password diubah 2 Desember 2026"))
+    }
+    @Test fun `a 3+3 phone number after a phone context is not a code`() {
+        assertNull(OtpExtractor.extract("Kode OTP. Hubungi (021) 500 888"))
+        assertNull(OtpExtractor.extract("Kode OTP. Hubungi (021) 500-888"))
+        assertNull(OtpExtractor.extract("Kode OTP. Hubungi (021) 5008888"))
+        assertNull(OtpExtractor.extract("Kode OTP. Hubungi 500 888"))
+        assertNull(OtpExtractor.extract("Kode OTP. Telp 500-888"))
+        assertEquals("731204", OtpExtractor.extract("Kode OTP 731 204"))
+        assertEquals("731204", OtpExtractor.extract("Kode (OTP) 731 204"))
+    }
+    @Test fun `a number grouped with no-break spaces is not a code`() {
+        assertNull(OtpExtractor.extract("Kode OTP. Hubungi 0812\u00a03456\u00a07890"))
+        assertNull(OtpExtractor.extract("kode 12\u00a03456"))
+        assertNull(OtpExtractor.extract("kode 4567\u202f890"))
+    }
+    @Test fun `field names with a spaced colon or a bare period are never a code`() {
+        assertNull(OtpExtractor.extract("Kode OTP. Hub : 1500090"))
+        assertNull(OtpExtractor.extract("Kode OTP. Ref. 20931"))
+        assertNull(OtpExtractor.extract("Kode OTP. Ref.: 20931"))
+        assertNull(OtpExtractor.extract("Kode OTP. No. : 12345678"))
+        assertEquals("482913", OtpExtractor.extract("Kode OTP : 482913"))
+        assertEquals("482913", OtpExtractor.extract("Kode OTP 482913. Ref. 20931"))
     }
     @Test fun `exclusion words only count as whole words`() {
         assertEquals("123456", OtpExtractor.extract("Kode OTP Domino 123456"))
