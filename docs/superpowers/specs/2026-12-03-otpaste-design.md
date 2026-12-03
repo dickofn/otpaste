@@ -366,7 +366,8 @@ failed download's message so its own result shows.
 Version comparison is numeric on `major.minor.patch`; a tag that does not parse
 is `Failed`, not `UpToDate`. A `-suffix` marks a pre-release, which sorts below
 the same version without one (`1.0.1-rc1 < 1.0.1`); two suffixes on the same
-version compare as strings. A rate-limited check shows `update_rate_limited_minutes`
+version compare by SemVer 2.0 precedence (dot-separated identifiers, digit runs as
+numbers, so `rc2 < rc10` and `rc.2 < rc.10`). A rate-limited check shows `update_rate_limited_minutes`
 when GitHub sent `X-RateLimit-Reset`, and `update_rate_limited` otherwise. The 404 rule comes from Sisaldo, where a 404 once
 hid ten releases behind "up to date" (`Sisaldo/src/update/github.ts:24`).
 

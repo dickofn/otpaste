@@ -41,4 +41,24 @@ class SemverTest {
         assertTrue(Semver.parse("1.0.2-rc1")!! > stable)
         assertEquals(0, rc1.compareTo(Semver.parse("v1.0.1-rc1")!!))
     }
+
+    @Test
+    fun numberedSuffixesCompareNumerically() {
+        assertTrue(Semver.parse("1.0.1-rc2")!! < Semver.parse("1.0.1-rc10")!!)
+        assertTrue(Semver.parse("1.0.1-rc.2")!! < Semver.parse("1.0.1-rc.10")!!)
+        assertTrue(Semver.parse("1.0.1-rc10")!! < Semver.parse("1.0.1")!!)
+        assertTrue(Semver.parse("1.0.1-rc9")!! < Semver.parse("1.0.1-rc10")!!)
+    }
+
+    @Test
+    fun suffixesFollowSemverPrecedence() {
+        val chain = listOf(
+            "1.0.0-1", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta",
+            "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0",
+        ).map { Semver.parse(it)!! }
+        chain.zipWithNext().forEach { (lower, higher) ->
+            assertTrue("$lower < $higher", lower < higher)
+            assertTrue("$higher > $lower", higher > lower)
+        }
+    }
 }
