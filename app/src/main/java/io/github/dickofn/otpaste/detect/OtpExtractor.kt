@@ -1,0 +1,81 @@
+package io.github.dickofn.otpaste.detect
+
+/**
+ * Finds the one-time code in an SMS body. Pure Kotlin, no android.* imports.
+ *
+ * Patterns use [0-9] and [A-Za-z] only, never \d, \w or \b: Android's ICU regex engine
+ * treats those as Unicode-aware, the JVM does not, so they would behave differently on
+ * the phone than in the unit tests. See spec section 5.
+ */
+object OtpExtractor {
+    private val CODE_WORD = Regex(
+        "otp|kode|code|verifi|(?<![A-Za-z])pin(?![A-Za-z])|token|passcode|" +
+            "password|sandi|otentikasi|autentikasi|验证码|校验码|动态码|动态密码|确认码",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val CANDIDATE = Regex(
+        "(?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{4,8})(?![0-9:/]|[.,-][0-9])",
+    )
+
+    private val MONEY = Regex(
+        "(?<![A-Za-z])(rp|idr|usd|sgd|myr|\\$)\\.?\\s*$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val NOT_CODE = Regex(
+        "(?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info:?|rek|rekening|ref|" +
+            "kartu|card|no\\.?)\\s*$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val YEAR_CTX = Regex(
+        "([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*\\s*$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private const val BEFORE_CHARS = 14
+
+    fun extract(body: String): String? {
+        // Start indices of every code word, ascending (findAll goes left to right).
+        val wordStarts = CODE_WORD.findAll(body).map { it.range.first }.toList().toIntArray()
+        if (wordStarts.isEmpty()) return null
+
+        var bestScore = Int.MIN_VALUE
+        var best: String? = null
+        for (m in CANDIDATE.findAll(body)) {
+            val start = m.range.first
+            val value = m.groupValues[1]
+            val before = body.substring(maxOf(0, start - BEFORE_CHARS), start)
+
+            if (MONEY.containsMatchIn(before)) continue
+            if (NOT_CODE.containsMatchIn(before)) continue
+            if (value.length == 4) {
+                val year = value.toInt()
+                if (year in 1900..2099 && YEAR_CTX.containsMatchIn(before)) continue
+            }
+
+            val digits = value.replace(" ", "").replace("-", "")
+            val score = 1000 - nearestDistance(wordStarts, start) + (if (digits.length == 6) 10 else 0)
+            if (score > bestScore) { // strictly greater: the earliest candidate wins a tie
+                bestScore = score
+                best = digits
+            }
+        }
+        return best
+    }
+
+    /** Distance from [pos] to the closest value in the ascending, non-empty [sorted] array. */
+    private fun nearestDistance(sorted: IntArray, pos: Int): Int {
+        var lo = 0
+        var hi = sorted.size // first index with sorted[i] >= pos
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (sorted[mid] < pos) lo = mid + 1 else hi = mid
+        }
+        var d = Int.MAX_VALUE
+        if (lo < sorted.size) d = sorted[lo] - pos
+        if (lo > 0) d = minOf(d, pos - sorted[lo - 1])
+        return d
+    }
+}
