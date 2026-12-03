@@ -62,7 +62,10 @@ fun UpdateSection() {
                     DownloadButton(model, check)
                 }
                 UpdateState.Offline -> Note(stringResource(R.string.update_offline))
-                UpdateState.RateLimited -> Note(stringResource(R.string.update_rate_limited))
+                is UpdateState.RateLimited -> Note(
+                    check.minutes?.let { stringResource(R.string.update_rate_limited_minutes, it) }
+                        ?: stringResource(R.string.update_rate_limited),
+                )
                 is UpdateState.Failed -> Note(stringResource(R.string.update_failed, check.reason), error = true)
             }
         }

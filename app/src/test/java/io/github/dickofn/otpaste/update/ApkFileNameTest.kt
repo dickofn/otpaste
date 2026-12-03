@@ -46,5 +46,14 @@ class ApkFileNameTest {
         assertFalse(outranks(availableVersion = "1.0.1", readyVersion = "1.0.1"))
         assertFalse(outranks(availableVersion = "1.0.0", readyVersion = "1.0.1"))
         assertFalse(outranks(availableVersion = "garbage", readyVersion = "1.0.1"))
+        assertTrue(outranks(availableVersion = "1.0.1", readyVersion = "1.0.1-rc1"))
+    }
+
+    @Test
+    fun aStableApkIsKeptWhileItsPreReleaseIsInstalled() {
+        assertEquals(
+            listOf("otpaste-1.0.1-rc1.apk"),
+            filesToClean(listOf("otpaste-1.0.1-rc1.apk", "otpaste-1.0.1.apk"), installed = "1.0.1-rc1"),
+        )
     }
 }

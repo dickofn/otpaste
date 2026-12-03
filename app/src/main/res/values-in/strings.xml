@@ -42,7 +42,8 @@
     <string name="update_install">Install</string>
     <string name="update_allow_install">Izinkan OTPaste install update, lalu balik ke sini.</string>
     <string name="update_offline">Tidak ada koneksi. Coba lagi kalau sudah online.</string>
-    <string name="update_rate_limited">GitHub lagi membatasi. Coba lagi sejam lagi.</string>
+    <string name="update_rate_limited">GitHub lagi membatasi. Coba lagi nanti.</string>
+    <string name="update_rate_limited_minutes">GitHub lagi membatasi. Coba lagi %d menit lagi.</string>
     <string name="update_failed">Gagal cek: %s</string>
     <string name="update_download_failed">Download gagal. Coba lagi.</string>
 </resources>

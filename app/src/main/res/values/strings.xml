@@ -49,7 +49,8 @@
     <string name="update_install">Install</string>
     <string name="update_allow_install">Allow OTPaste to install updates, then come back.</string>
     <string name="update_offline">No connection. Try again when online.</string>
-    <string name="update_rate_limited">GitHub is limiting requests. Try again in an hour.</string>
+    <string name="update_rate_limited">GitHub is limiting requests. Try again later.</string>
+    <string name="update_rate_limited_minutes">GitHub is limiting requests. Try again in %d min.</string>
     <string name="update_failed">Could not check: %s</string>
     <string name="update_download_failed">Download failed. Try again.</string>
 </resources>

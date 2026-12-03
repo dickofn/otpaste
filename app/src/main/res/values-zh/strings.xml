@@ -42,7 +42,8 @@
     <string name="update_install">安装</string>
     <string name="update_allow_install">请允许 OTPaste 安装更新，然后返回。</string>
     <string name="update_offline">没有网络，联网后再试。</string>
-    <string name="update_rate_limited">GitHub 请求受限，一小时后再试。</string>
+    <string name="update_rate_limited">GitHub 请求受限，请稍后再试。</string>
+    <string name="update_rate_limited_minutes">GitHub 请求受限，%d 分钟后再试。</string>
     <string name="update_failed">检查失败：%s</string>
     <string name="update_download_failed">下载失败，请重试。</string>
 </resources>

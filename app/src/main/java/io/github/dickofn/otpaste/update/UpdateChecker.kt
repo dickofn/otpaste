@@ -27,7 +27,8 @@ sealed interface UpdateState {
     data object UpToDate : UpdateState
     data class Available(val version: String, val apkUrl: String, val apkSize: Long) : UpdateState
     data object Offline : UpdateState
-    data object RateLimited : UpdateState
+    /** [minutes] until GitHub lifts the limit, when the response said; otherwise null. */
+    data class RateLimited(val minutes: Int?) : UpdateState
 
     /** [reason] is a short untranslated string such as `HTTP 404` or `no APK in release`. */
     data class Failed(val reason: String) : UpdateState
@@ -36,10 +37,19 @@ sealed interface UpdateState {
 /**
  * Turns one GitHub response into a state. Anything that is not a clear "newer APK" or a clear
  * "same or older, and an APK exists" is Failed, so a 404 or an empty release never reads as
- * "up to date".
+ * "up to date". [rateLimitReset] is the raw `X-RateLimit-Reset` header (epoch seconds) of a 403
+ * or 429, and [nowMillis] the current time, both passed in so this stays pure.
  */
-fun decide(installed: String, httpStatus: Int, body: String?): UpdateState {
-    if (httpStatus == 403 || httpStatus == 429) return UpdateState.RateLimited
+fun decide(
+    installed: String,
+    httpStatus: Int,
+    body: String?,
+    rateLimitReset: String? = null,
+    nowMillis: Long = 0L,
+): UpdateState {
+    if (httpStatus == 403 || httpStatus == 429) {
+        return UpdateState.RateLimited(minutesUntilReset(rateLimitReset, nowMillis))
+    }
     if (httpStatus != 200) return UpdateState.Failed("HTTP $httpStatus")
     val release = body?.let { ReleaseParser.parse(it) } ?: return UpdateState.Failed("bad response")
     val remote = Semver.parse(release.tag) ?: return UpdateState.Failed("bad version tag")
@@ -52,6 +62,14 @@ fun decide(installed: String, httpStatus: Int, body: String?): UpdateState {
     } else {
         UpdateState.Available(release.tag.trim().removePrefix("v"), apkUrl, release.apkSize)
     }
+}
+
+/** Whole minutes from [nowMillis] until the epoch-seconds [reset], rounded up, at least 1. */
+private fun minutesUntilReset(reset: String?, nowMillis: Long): Int? {
+    val resetSeconds = reset?.trim()?.toLongOrNull() ?: return null
+    val leftMillis = resetSeconds * 1000 - nowMillis
+    val minutes = (leftMillis + 59_999) / 60_000
+    return minutes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
 }
 
 /**
@@ -83,7 +101,8 @@ object UpdateChecker {
                 val status = connection.responseCode
                 responded = true
                 val body = if (status == 200) connection.inputStream.bufferedReader().use { it.readText() } else null
-                decide(installed, status, body)
+                val reset = connection.getHeaderField("X-RateLimit-Reset")
+                decide(installed, status, body, reset, System.currentTimeMillis())
             } finally {
                 connection.disconnect()
             }

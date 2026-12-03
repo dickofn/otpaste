@@ -294,7 +294,8 @@ Indonesian uses the words people say; loanwords in everyday use stay English.
 | `update_install` | Install | Install | 安装 |
 | `update_allow_install` | Allow OTPaste to install updates, then come back. | Izinkan OTPaste install update, lalu balik ke sini. | 请允许 OTPaste 安装更新，然后返回。 |
 | `update_offline` | No connection. Try again when online. | Tidak ada koneksi. Coba lagi kalau sudah online. | 没有网络，联网后再试。 |
-| `update_rate_limited` | GitHub is limiting requests. Try again in an hour. | GitHub lagi membatasi. Coba lagi sejam lagi. | GitHub 请求受限，一小时后再试。 |
+| `update_rate_limited` | GitHub is limiting requests. Try again later. | GitHub lagi membatasi. Coba lagi nanti. | GitHub 请求受限，请稍后再试。 |
+| `update_rate_limited_minutes` | GitHub is limiting requests. Try again in %d min. | GitHub lagi membatasi. Coba lagi %d menit lagi. | GitHub 请求受限，%d 分钟后再试。 |
 | `update_failed` | Could not check: %s | Gagal cek: %s | 检查失败：%s |
 | `update_download_failed` | Download failed. Try again. | Download gagal. Coba lagi. | 下载失败，请重试。 |
 
@@ -322,7 +323,8 @@ UpdateState      (plus Checking while the request runs)
    │                  https://github.com/dickofn/otpaste/releases/download/ (else Failed)
    ├─ Offline         UnknownHostException, ConnectException, NoRouteToHostException,
    │                  or SocketTimeoutException before the response started
-   ├─ RateLimited     403 or 429
+   ├─ RateLimited     403 or 429; carries the minutes until X-RateLimit-Reset
+   │                  (rounded up, at least 1) when the header is there
    └─ Failed(reason)  anything else, including 404 and a release with no APK
         never reported as "up to date"
 
@@ -349,7 +351,10 @@ version newer than the downloaded APK drops that APK, and a new check clears a
 failed download's message so its own result shows.
 
 Version comparison is numeric on `major.minor.patch`; a tag that does not parse
-is `Failed`, not `UpToDate`. The 404 rule comes from Sisaldo, where a 404 once
+is `Failed`, not `UpToDate`. A `-suffix` marks a pre-release, which sorts below
+the same version without one (`1.0.1-rc1 < 1.0.1`); two suffixes on the same
+version compare as strings. A rate-limited check shows `update_rate_limited_minutes`
+when GitHub sent `X-RateLimit-Reset`, and `update_rate_limited` otherwise. The 404 rule comes from Sisaldo, where a 404 once
 hid ten releases behind "up to date" (`Sisaldo/src/update/github.ts:24`).
 
 ## 8. Releases

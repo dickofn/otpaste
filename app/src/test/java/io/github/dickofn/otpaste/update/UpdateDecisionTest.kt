@@ -47,8 +47,32 @@ class UpdateDecisionTest {
     fun httpErrors() {
         assertEquals("HTTP 404", failedReason(decide("1.0.0", 404, null)))
         assertEquals("HTTP 500", failedReason(decide("1.0.0", 500, null)))
-        assertEquals(UpdateState.RateLimited, decide("1.0.0", 403, null))
-        assertEquals(UpdateState.RateLimited, decide("1.0.0", 429, null))
+        assertEquals(UpdateState.RateLimited(null), decide("1.0.0", 403, null))
+        assertEquals(UpdateState.RateLimited(null), decide("1.0.0", 429, null))
+    }
+
+    @Test
+    fun rateLimitCarriesTheMinutesUntilReset() {
+        val now = 1_700_000_000_000L // epoch millis
+        val resetIn = { seconds: Long -> (now / 1000 + seconds).toString() }
+        assertEquals(UpdateState.RateLimited(5), decide("1.0.0", 403, null, resetIn(300), now))
+        assertEquals(UpdateState.RateLimited(5), decide("1.0.0", 429, null, resetIn(241), now))
+        assertEquals(UpdateState.RateLimited(1), decide("1.0.0", 403, null, resetIn(10), now))
+        assertEquals(UpdateState.RateLimited(60), decide("1.0.0", 403, null, resetIn(3600), now))
+    }
+
+    @Test
+    fun rateLimitResetInThePastIsAtLeastOneMinute() {
+        val now = 1_700_000_000_000L
+        assertEquals(UpdateState.RateLimited(1), decide("1.0.0", 403, null, (now / 1000 - 30).toString(), now))
+    }
+
+    @Test
+    fun missingOrBadResetHeaderGivesNoMinutes() {
+        val now = 1_700_000_000_000L
+        assertEquals(UpdateState.RateLimited(null), decide("1.0.0", 403, null, null, now))
+        assertEquals(UpdateState.RateLimited(null), decide("1.0.0", 403, null, "soon", now))
+        assertEquals(UpdateState.RateLimited(null), decide("1.0.0", 403, null, "", now))
     }
 
     @Test
@@ -83,6 +107,13 @@ class UpdateDecisionTest {
     @Test
     fun userAgentNamesOnlyTheApp() {
         assertEquals("OTPaste/1.2.3", userAgent("1.2.3"))
+    }
+
+    @Test
+    fun stableReleaseIsNewerThanItsPreRelease() {
+        val state = decide("1.0.1-rc1", 200, rel("v1.0.1", "otpaste-1.0.1.apk"))
+        assertEquals("1.0.1", (state as UpdateState.Available).version)
+        assertEquals(UpdateState.UpToDate, decide("1.0.1", 200, rel("v1.0.1-rc1", "otpaste-1.0.1-rc1.apk")))
     }
 
     @Test
