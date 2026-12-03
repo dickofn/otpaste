@@ -150,7 +150,7 @@ null. One message gives at most one code.
 | 2 | Candidates: 4 to 8 digits, or 3+3 digits split by one space or dash. Letters may touch the digits | `ktzb-641207`, `OTP695173`, `731 204` | `641207`, `695173`, `731204` |
 | 3 | Not a candidate: digits that are part of a decimal or grouped number, a time, or a longer number. A 4- or 5-digit run is also skipped when a digit and one space come before it, or one space and 3 or more digits follow it (phone groups are 3 to 4 digits; any `SPACE` member counts, NBSP included); a 6-to-8-digit run is never skipped for this. A 3+3 pair is skipped when 3 digits and a space come before it or a space and 3 digits follow it (`021 500 888`); this also loses a 3+3 code one space before a 3-digit number (`731 204 100 detik`) | `52.310,00`, `7:26PM`, `1234567890`, `0812 3456 7890`, `123 4567` skipped; `10:42 482913` | `482913` |
 | 4 | Money is never a code | `Rp 75000`, `IDR 52.310,00` | skipped |
-| 5 | Phone, card, account and reference numbers are never a code, including the tail of a dashed number. The field name may carry a colon, with a period or spaces before it; a period alone counts only after `ref`, `rek`, `no`, `tel`, `telp` and `hub`, so `via WA. 482913` still gives `482913`. A number right after an area code in parentheses is a phone number, and so is the area code itself when `)` and a 3-digit group follow it (`(0361) 223 344`, while `(4829) berlaku` stays a code). A number in a link path after a domain is never a code (`s.id/2041`) | `Hub 1500090`, `No Kartu 4410`, `ref 20931`, `No. Rek: 12345678`, `Hub : 1500090`, `Ref. 20931`, `(021) 500 888`, `0812-3456-7890` | skipped |
+| 5 | Phone, card, account and reference numbers are never a code, including the tail of a dashed number. The field name may carry a colon, with a period or spaces before it; a period alone counts only after `ref`, `rek`, `no`, `tel`, `telp` and `hub`, so `via WA. 482913` still gives `482913`. A number right after an area code in parentheses is a phone number, and so is a 4-digit area code itself when `)` and a 3-digit group follow it (`(0361) 223 344`, while `(4829) berlaku` stays a code). A number in a link path after a domain is never a code (`s.id/2041`) | `Hub 1500090`, `No Kartu 4410`, `ref 20931`, `No. Rek: 12345678`, `Hub : 1500090`, `Ref. 20931`, `(021) 500 888`, `0812-3456-7890` | skipped |
 | 6 | A year inside a date is never a code. A bare `-` or `/` marks a date only after a digit or a month name | `02-Dec-2026`, `02/12/2026` skipped; `AB-2041`, `AB/2041` | `2041` |
 | 7 | Several left: nearest code word wins; 6 digits gets a small bonus | `Kode OTP 482913 ... ref 20931` | `482913` |
 
@@ -180,8 +180,8 @@ NOT_CODE  = (?<![A-Za-z])((call|hub|hubungi|telp|tel|wa|info|rek|rekening|ref|
 AREA_CODE = \([+]?[0-9]{2,4}\)SPACE*$                          tested on `before`
 AREA_OPEN = \([+]?$                                             tested on `before`, and
 AREA_CLOSE= ^\)SPACE*[0-9]{3}                                   on the 8 characters after:
-            both match means the candidate is itself an area code
-URL_PATH  = [A-Za-z0-9]\.[A-Za-z]{2,}/[A-Za-z0-9._~/-]*$       tested on the 64 characters
+            both match means a 4-digit candidate is itself an area code
+URL_PATH  = [A-Za-z0-9]\.[A-Za-z]{2,}/[A-Za-z0-9._~/-]*\z      tested on the 64 characters
                                                                in front of the candidate
 YEAR_CTX  = ((jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*[-/]?|
             [0-9][-/])SPACE*$
@@ -200,7 +200,7 @@ the phone only. ASCII classes behave the same on both.
 
 `\s` is also avoided, because ICU's `\s` includes NBSP and other Unicode spaces and the JVM's does not; `SPACE` lists them explicitly so both engines agree.
 
-The corpus (`app/src/test/resources/sms-corpus.json`, 55 entries) is the
+The corpus (`app/src/test/resources/sms-corpus.json`, 56 entries) is the
 acceptance test. Twelve entries are real messages the owner supplied, with the
 digits changed because the repo is public. A message the detector gets wrong in
 the field is fixed by adding it to the corpus first.
@@ -445,7 +445,7 @@ app/src/main/java/io/github/dickofn/otpaste/
 | Piece | State | Waiting on |
 |---|---|---|
 | SMS intake technique | ✅ proven in Sisaldo | - |
-| Detection rules | ✅ 55 of 55 on the corpus in Kotlin (28 by JS reference, 2 added in Task 3, 11 added for 1.0.1, 9 added for issues #10 to #12, 5 added in their review) | - |
+| Detection rules | ✅ 56 of 56 on the corpus in Kotlin (28 by JS reference, 2 added in Task 3, 11 added for 1.0.1, 9 added for issues #10 to #12, 6 added in their review) | - |
 | Background clipboard write | ✅ works on the emulator, API 35 (`docs/spike-clipboard.md`) | Owner's phone check |
 | Screen, languages, copy | ✅ built and checked in 3 languages, light and dark | - |
 | Updater and release | ✅ v0.9.0 updated to v1.0.0 in the app on the emulator | - |

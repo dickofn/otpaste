@@ -53,16 +53,18 @@ object OtpExtractor {
     )
 
     // An area code in parentheses (`(021) `, `(+62) `) means the number after it is a phone number,
-    // and the area code itself is not a code either: a candidate right after `(` or `(+` is skipped
-    // when `)` and a 3-digit group follow it (`(0361) 223 344`), but not in `(4829) berlaku`.
+    // and a 4-digit area code is not a code either: a 4-digit candidate right after `(` or `(+` is
+    // skipped when `)` and a 3-digit group follow it (`(0361) 223 344`), but not in
+    // `(4829) berlaku`.
     private val AREA_CODE = Regex("\\([+]?[0-9]{2,4}\\)$SPACE*$")
     private val AREA_CODE_OPEN = Regex("\\([+]?$")
     private val AREA_CODE_CLOSE = Regex("^\\)$SPACE*[0-9]{3}")
 
     // A number in a link path (`s.id/2041`, `bank.co.id/v/2041`): a domain, `/`, then path
     // characters up to the candidate. Tested on a longer window than `before` so a deep path
-    // still reaches its domain.
-    private val URL_PATH = Regex("[A-Za-z0-9]\\.[A-Za-z]{2,}/[A-Za-z0-9._~/-]*$")
+    // still reaches its domain. Anchored with `\z`, since `$` also matches before a final line
+    // break and would hide a code at the start of the next line.
+    private val URL_PATH = Regex("[A-Za-z0-9]\\.[A-Za-z]{2,}/[A-Za-z0-9._~/-]*\\z")
 
     // A bare `-` or `/` marks a date only after a digit or a month name (`02-Dec-`, `02/12/`),
     // so `AB-2041` is still a code.
@@ -90,7 +92,7 @@ object OtpExtractor {
             if (MONEY.containsMatchIn(before)) continue
             if (NOT_CODE.containsMatchIn(before)) continue
             if (AREA_CODE.containsMatchIn(before)) continue
-            if (AREA_CODE_OPEN.containsMatchIn(before)) {
+            if (value.length == 4 && AREA_CODE_OPEN.containsMatchIn(before)) {
                 val end = m.range.last + 1
                 val after = body.substring(end, minOf(body.length, end + AFTER_CHARS))
                 if (AREA_CODE_CLOSE.containsMatchIn(after)) continue

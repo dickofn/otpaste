@@ -53,5 +53,6 @@
   {"label":"3+3 groups inside a longer phone number (synthetic)","expected":null,"body":"Jangan berikan kode OTP. Hubungi CS 021 500 888"},
   {"label":"3+3 code one space after a clock time (synthetic)","expected":"731204","body":"10:42 731 204 adalah kode OTP"},
   {"label":"number in a short link path (synthetic)","expected":null,"body":"Kode OTP ada di link s.id/2041"},
-  {"label":"abbreviated hubungi with a period (synthetic)","expected":null,"body":"Jangan berikan kode OTP ke siapapun. Info hub. 14017"}
+  {"label":"abbreviated hubungi with a period (synthetic)","expected":null,"body":"Jangan berikan kode OTP ke siapapun. Info hub. 14017"},
+  {"label":"code on the line after a short link (synthetic)","expected":"482913","body":"Info: s.id/bank\n482913 adalah kode OTP"}
 ]
