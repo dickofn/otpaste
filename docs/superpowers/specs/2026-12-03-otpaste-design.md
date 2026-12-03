@@ -89,6 +89,7 @@ OtpExtractor.extract(body)        pure Kotlin
         ├─▶ CodeNotifier.show(code, sender)
         │        title: the code   text: "Sudah di-copy. Tinggal paste."
         │        action: "Copy lagi"   setTimeoutAfter(notificationMinutes * 60_000L)
+        │        tap: opens OTPaste; the notification stays until its timeout
         └─▶ ClipboardCleaner.schedule()  only if the setting is on
 ```
 
@@ -128,7 +129,13 @@ shows the three taps to lift it, with a button that opens App info, after any
 SMS permission request that comes back denied while
 `shouldShowRequestPermissionRationale` is false. That also covers an ordinary
 "don't ask again" denial, where App info is the right place to go as well. It is
-not shown before the first request. `adb install` and `pm grant` bypass this
+not shown before the first request. Dismissing the very first dialog by tapping
+outside it also comes back denied without a rationale on Android 11+, so the help
+shows then too; that is intended. The silent-denial flag, and the same flag for
+the notification permission, are kept in the app's preferences (booleans only),
+so after process death the help still shows and the notification step's Allow
+opens the notification settings on the first tap. Each flag is cleared once its
+permission is granted. `adb install` and `pm grant` bypass this
 restriction, so it can only be checked by installing the APK from the Files app,
 which is part of the owner's phone check.
 
@@ -213,7 +220,7 @@ First open                           After setup
 
 | Element | Behaviour |
 |---|---|
-| Setup steps | A granted step shows a check and no button. Both granted: the screen switches to "After setup". Both are required, notifications included: the notification is the only sign of what was copied. Notifications count as granted only when the app's notifications are on and the `codes` channel (once it exists) is not blocked; otherwise Allow opens the app's or the channel's notification settings. A permission revoked later brings setup back |
+| Setup steps | A granted step shows a check (read out by TalkBack as `step_done`) and no button. Both granted: the screen switches to "After setup". Both are required, notifications included: the notification is the only sign of what was copied. Notifications count as granted only when the app's notifications are on and the `codes` channel (once it exists) is not blocked; otherwise Allow opens the app's or the channel's notification settings. A permission revoked later brings setup back |
 | Restricted-settings help | Shown only under the condition in 4.3 |
 | Status line | "Aktif. Menunggu SMS." when both permissions are held |
 | Unused-app warning | Shown only while Android may pause the app; button opens that setting. Read with `PackageManagerCompat.getUnusedAppRestrictionsStatus` on every resume; the button starts `IntentCompat.createManageUnusedAppRestrictionsIntent` |
@@ -263,6 +270,7 @@ Indonesian uses the words people say; loanwords in everyday use stay English.
 | `perm_sms` | Allow reading incoming SMS | Izin baca SMS masuk | 允许读取收到的短信 |
 | `perm_notif` | Allow notifications | Izin notifikasi | 允许通知 |
 | `allow` | Allow | Izinkan | 允许 |
+| `step_done` | Done | Sudah | 已完成 |
 | `restricted_help` | Allow button greyed out? Open App info, tap the three dots, then Allow restricted settings. | Tombol Izinkan abu-abu? Buka Info aplikasi, tap titik tiga, lalu Izinkan setelan terbatas. | “允许”按钮是灰色的？打开应用信息，点右上角的三个点，选择“允许受限制的设置”。 |
 | `open_app_info` | Open App info | Buka Info aplikasi | 打开应用信息 |
 | `notif_channel` | Copied codes | Kode yang di-copy | 已复制的验证码 |
@@ -390,7 +398,8 @@ app/src/main/java/io/github/dickofn/otpaste/
   sms/CopyAgainReceiver.kt      "Copy lagi"
   sms/CopyActivity.kt           only if the spike needs the fallback
   sms/ClipboardCleaner.kt       alarm + receiver
-  settings/Prefs.kt             SharedPreferences: timeouts, language, last check
+  settings/Prefs.kt             SharedPreferences: timeouts, language, last check,
+                                silent-denial flags
   settings/AppLocale.kt         picker + wrap(context)
   update/Semver.kt              pure
   update/ReleaseParser.kt       pure, JSON string in

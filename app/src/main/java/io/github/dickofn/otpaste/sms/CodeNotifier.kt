@@ -71,7 +71,8 @@ object CodeNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
+            // Tapping opens OTPaste but leaves the notification (and Copy again) up until its timeout.
+            .setAutoCancel(false)
             .setContentIntent(open)
             .setTimeoutAfter(Prefs(context).notificationMinutes * 60_000L)
             .addAction(0, text.getString(R.string.action_copy_again), again)

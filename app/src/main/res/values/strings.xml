@@ -13,6 +13,7 @@
     <string name="perm_sms">Allow reading incoming SMS</string>
     <string name="perm_notif">Allow notifications</string>
     <string name="allow">Allow</string>
+    <string name="step_done">Done</string>
     <string name="restricted_help">Allow button greyed out? Open App info, tap the three dots, then Allow restricted settings.</string>
     <string name="open_app_info">Open App info</string>
 

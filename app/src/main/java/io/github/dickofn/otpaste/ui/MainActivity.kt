@@ -43,9 +43,6 @@ import io.github.dickofn.otpaste.sms.CodeNotifier
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
 
-    private var smsDeniedSilently = false
-    private var notificationsDeniedSilently = false
-
     private var permissions by mutableStateOf(PermissionState(false, false, false))
     private var notificationNeed = NotificationFix.RequestPermission
     private var unusedRestricted by mutableStateOf(false)
@@ -55,12 +52,15 @@ class MainActivity : AppCompatActivity() {
     private val smsRequest = registerForActivityResult(RequestPermission()) { granted ->
         // Spec 4.3: denied without a rationale means the dialog can no longer help (restricted
         // settings on a sideloaded APK, or "don't ask again"), so App info is the way forward.
-        smsDeniedSilently = !granted && !shouldShowRequestPermissionRationale(Manifest.permission.RECEIVE_SMS)
+        // Kept in Prefs, so after process death the help still shows without another denial.
+        prefs.smsDeniedSilently = !granted && !shouldShowRequestPermissionRationale(Manifest.permission.RECEIVE_SMS)
         refreshPermissions()
     }
 
     private val notificationRequest = registerForActivityResult(RequestPermission()) { granted ->
-        notificationsDeniedSilently = !granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        // Kept in Prefs, so in a fresh process the first Allow tap opens the notification settings
+        // instead of a request that Android denies at once.
+        prefs.notificationsDeniedSilently = !granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
         refreshPermissions()
     }
@@ -75,9 +75,6 @@ class MainActivity : AppCompatActivity() {
         prefs = Prefs(this)
         notificationMinutes = prefs.notificationMinutes
         clipboardClearMinutes = prefs.clipboardClearMinutes
-        // Only these two flags are kept across a rotation; nothing about a message is.
-        smsDeniedSilently = savedInstanceState?.getBoolean(KEY_SMS_SILENT) ?: false
-        notificationsDeniedSilently = savedInstanceState?.getBoolean(KEY_NOTIF_SILENT) ?: false
         refreshPermissions()
 
         setContent {
@@ -135,28 +132,22 @@ class MainActivity : AppCompatActivity() {
         refreshUnusedAppRestrictions()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_SMS_SILENT, smsDeniedSilently)
-        outState.putBoolean(KEY_NOTIF_SILENT, notificationsDeniedSilently)
-    }
-
     private fun refreshPermissions() {
         val sms = granted(Manifest.permission.RECEIVE_SMS)
-        if (sms) smsDeniedSilently = false
+        if (sms && prefs.smsDeniedSilently) prefs.smsDeniedSilently = false
         val manager = NotificationManagerCompat.from(this)
         val channel = manager.getNotificationChannelCompat(CodeNotifier.CHANNEL_ID)
         notificationNeed = notificationFix(
             sdk = Build.VERSION.SDK_INT,
             permissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 granted(Manifest.permission.POST_NOTIFICATIONS),
-            deniedSilently = notificationsDeniedSilently,
+            deniedSilently = prefs.notificationsDeniedSilently,
             appEnabled = manager.areNotificationsEnabled(),
             channelBlocked = channel != null && channel.importance == NotificationManagerCompat.IMPORTANCE_NONE,
         )
         val notifications = notificationNeed == NotificationFix.None
-        if (notifications) notificationsDeniedSilently = false
-        permissions = PermissionState(sms, notifications, smsDeniedSilently)
+        if (notifications && prefs.notificationsDeniedSilently) prefs.notificationsDeniedSilently = false
+        permissions = PermissionState(sms, notifications, prefs.smsDeniedSilently)
     }
 
     /**
@@ -241,10 +232,5 @@ class MainActivity : AppCompatActivity() {
     private fun pickLanguage(tag: String?) {
         prefs.languageTag = tag
         AppLocale.apply(tag) // AppCompat recreates the activity in the new language.
-    }
-
-    private companion object {
-        const val KEY_SMS_SILENT = "sms_denied_silently"
-        const val KEY_NOTIF_SILENT = "notifications_denied_silently"
     }
 }

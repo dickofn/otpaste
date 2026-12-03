@@ -6,6 +6,7 @@
     <string name="perm_sms">Izin baca SMS masuk</string>
     <string name="perm_notif">Izin notifikasi</string>
     <string name="allow">Izinkan</string>
+    <string name="step_done">Sudah</string>
     <string name="restricted_help">Tombol Izinkan abu-abu? Buka Info aplikasi, tap titik tiga, lalu Izinkan setelan terbatas.</string>
     <string name="open_app_info">Buka Info aplikasi</string>
 

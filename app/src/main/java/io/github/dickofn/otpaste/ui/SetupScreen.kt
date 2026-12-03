@@ -81,7 +81,7 @@ private fun StepBadge(number: Int, done: Boolean) {
         if (done) {
             Icon(
                 painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.step_done),
                 tint = colors.onPrimary,
                 modifier = Modifier.size(20.dp),
             )
