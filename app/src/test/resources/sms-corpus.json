@@ -24,5 +24,7 @@
   {"label":"code word but only a hotline (synthetic)","expected":null,"body":"Jangan pernah berikan kode OTP kepada siapapun. Hubungi 1500888 jika ada yang meminta."},
   {"label":"code word but only a year in a date (synthetic)","expected":null,"body":"Password Anda berhasil diubah pada 02-Dec-2026. Abaikan jika ini Anda."},
   {"label":"code word but only money (synthetic)","expected":null,"body":"Pembayaran dengan PIN berhasil. Total Rp 75000 di Toko Maju."},
+  {"label":"code word but only a dashed phone number (synthetic)","expected":null,"body":"Jangan berikan kode OTP kepada siapapun. Hubungi 0812-3456-7890 jika ragu."},
+  {"label":"exclusion word inside another word (synthetic)","expected":"482913","body":"Kode OTP utk sewa Domino 482913, berlaku 5 menit."},
   {"label":"empty body","expected":null,"body":""}
 ]

@@ -26,10 +26,14 @@ unchecked task, with superpowers:subagent-driven-development.
   card number into it; this repo is public.
 - User-facing strings exist in all three of `values/`, `values-in/`,
   `values-zh/`. Indonesian uses the spec's copy table, not a formal translation.
+  The Indonesian locale tag is `id`; its resource folder is `values-in/`.
+- Regex in `OtpExtractor` uses `[0-9]` and `[A-Za-z]`, never `\d`, `\w` or `\b`:
+  Android's regex engine treats those as Unicode-aware and the JVM tests do not.
 - Commits: identity `Dicko <dickofn@gmail.com>`, no AI attribution lines.
 - Installs on a real phone are the owner's job. Verify on the `pixel7` emulator
   (`orca emulator attach pixel7`, send SMS with
-  `adb -s <serial> emu sms send <sender> <text>`), shut it down when done.
+  `adb -s <serial> emu sms send <digits> "<text>"`, numeric sender only), shut it down
+  when done. The emulator is API 35.
 
 ## Commands
 

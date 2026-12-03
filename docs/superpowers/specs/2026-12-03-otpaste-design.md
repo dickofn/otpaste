@@ -88,7 +88,7 @@ OtpExtractor.extract(body)        pure Kotlin
         ├─▶ ClipboardWriter.copy(code)   ClipDescription.EXTRA_IS_SENSITIVE = true
         ├─▶ CodeNotifier.show(code, sender)
         │        title: the code   text: "Sudah di-copy. Tinggal paste."
-        │        action: "Copy lagi"   setTimeoutAfter(notificationMinutes)
+        │        action: "Copy lagi"   setTimeoutAfter(notificationMinutes * 60_000L)
         └─▶ ClipboardCleaner.schedule()  only if the setting is on
 ```
 
@@ -108,7 +108,8 @@ No `READ_SMS`, no foreground service, no boot receiver, no notification listener
 Android restricts clipboard **reads** to the focused app. A **write** from a
 broadcast receiver is expected to work, but that is not proven on current
 Android, so the first build task is a throwaway spike that settles three
-questions on the emulator (API 36) and then on the owner's phone:
+questions on the `pixel7` emulator (API 35, the only system image installed)
+and then on the owner's phone:
 
 | Question | If yes | If no |
 |---|---|---|
@@ -123,8 +124,13 @@ later tasks follow whichever branch it proves.
 
 Android 15 and later can refuse the SMS permission to an app installed from an
 APK until "Allow restricted settings" is turned on in App info. The setup screen
-detects a denied request that showed no dialog and then shows the three taps to
-lift it, with a button that opens App info. It is not shown otherwise.
+shows the three taps to lift it, with a button that opens App info, after any
+SMS permission request that comes back denied while
+`shouldShowRequestPermissionRationale` is false. That also covers an ordinary
+"don't ask again" denial, where App info is the right place to go as well. It is
+not shown before the first request. `adb install` and `pm grant` bypass this
+restriction, so it can only be checked by installing the APK from the Files app,
+which is part of the owner's phone check.
 
 ## 5. The detector
 
@@ -137,7 +143,7 @@ null. One message gives at most one code.
 | 2 | Candidates: 4 to 8 digits, or 3+3 digits split by one space or dash. Letters may touch the digits | `ktzb-641207`, `OTP695173`, `731 204` | `641207`, `695173`, `731204` |
 | 3 | Not a candidate: digits that are part of a decimal or grouped number, a time, or a longer number | `52.310,00`, `7:26PM`, `1234567890` | skipped |
 | 4 | Money is never a code | `Rp 75000`, `IDR 52.310,00` | skipped |
-| 5 | Phone, card, account and reference numbers are never a code | `Hub 1500090`, `No Kartu 4410`, `ref 20931` | skipped |
+| 5 | Phone, card, account and reference numbers are never a code, including the tail of a dashed number | `Hub 1500090`, `No Kartu 4410`, `ref 20931`, `0812-3456-7890` | skipped |
 | 6 | A year inside a date is never a code | `02-Dec-2026` | skipped |
 | 7 | Several left: nearest code word wins; 6 digits gets a small bonus | `Kode OTP 482913 ... ref 20931` | `482913` |
 
@@ -145,20 +151,27 @@ Exact patterns (Kotlin `Regex`, `IGNORE_CASE` on the word lists). They are
 validated against the whole corpus by a JS reference run on 2026-12-03:
 
 ```
-CODE_WORD = otp|kode|code|verifi|\bpin\b|token|passcode|password|sandi|
-            otentikasi|autentikasi|验证码|校验码|动态码|动态密码|确认码
-CANDIDATE = (?<![\d.,/]|\d:)(\d{3}[ -]\d{3}|\d{4,8})(?![\d:/]|[.,-]\d)
+CODE_WORD = otp|kode|code|verifi|(?<![A-Za-z])pin(?![A-Za-z])|token|passcode|
+            password|sandi|otentikasi|autentikasi|验证码|校验码|动态码|动态密码|确认码
+CANDIDATE = (?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{4,8})(?![0-9:/]|[.,-][0-9])
 before    = the 14 characters in front of the candidate
-MONEY     = (rp|idr|usd|sgd|myr|\$)\.?\s*$                      tested on `before`
-NOT_CODE  = (call|hub|hubungi|telp|tel|wa|info:?|rek|rekening|ref|kartu|card|no\.?)\s*$
-YEAR_CTX  = ([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)\w*\s*$
+MONEY     = (?<![A-Za-z])(rp|idr|usd|sgd|myr|\$)\.?\s*$        tested on `before`
+NOT_CODE  = (?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info:?|rek|rekening|ref|
+            kartu|card|no\.?)\s*$
+YEAR_CTX  = ([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*\s*$
             applies only to a 4-digit candidate between 1900 and 2099
 score     = 1000 - (distance in characters from candidate start to the nearest
             CODE_WORD start) + (10 if the code has 6 digits)
 result    = highest score, first one on a tie; spaces and dashes removed
 ```
 
-The corpus (`app/src/test/resources/sms-corpus.json`, 26 entries) is the
+The patterns use `[0-9]` and `[A-Za-z]`, never `\d`, `\w` or `\b`. Unit tests
+run on OpenJDK but the phone runs Android's ICU regex engine, where those three
+are always Unicode-aware: `\bpin\b` would fail next to a Chinese character on
+the phone while passing on the JVM, and `\d` would match full-width digits on
+the phone only. ASCII classes behave the same on both.
+
+The corpus (`app/src/test/resources/sms-corpus.json`, 28 entries) is the
 acceptance test. Twelve entries are real messages the owner supplied, with the
 digits changed because the repo is public. A message the detector gets wrong in
 the field is fixed by adding it to the corpus first.
@@ -166,7 +179,9 @@ the field is fixed by adding it to the corpus first.
 ## 6. The screen
 
 One activity, two states. A language row sits at the top of both, so someone who
-cannot read the current language can still change it.
+cannot read the current language can still change it. The restricted-settings
+help at the bottom of "First open" is drawn here in its shown state; it appears
+only under the condition in 4.3.
 
 ```
 First open                           After setup
@@ -191,8 +206,8 @@ First open                           After setup
 
 | Element | Behaviour |
 |---|---|
-| Setup steps | A granted step shows a check and no button. Both granted: the screen switches to "After setup". A permission revoked later brings setup back |
-| Restricted-settings help | Shown only after an SMS permission request came back denied without a dialog |
+| Setup steps | A granted step shows a check and no button. Both granted: the screen switches to "After setup". Both are required, notifications included: the notification is the only sign of what was copied. A permission revoked later brings setup back |
+| Restricted-settings help | Shown only under the condition in 4.3 |
 | Status line | "Aktif. Menunggu SMS." when both permissions are held |
 | Coba deteksi | Runs `OtpExtractor` on the pasted text as it changes. Shows the code or "Tidak ada kode di SMS ini." Nothing is saved |
 | Notifikasi hilang | 1, 5 (default), 15 minutes |
@@ -213,7 +228,7 @@ dots, cobalt on white, with a monochrome layer for themed icons.
 |---|---|---|
 | system | - | Ikut HP / Follow phone / 跟随系统 |
 | `en` | `values/` (default) | English |
-| `in` | `values-in/` | Indonesia |
+| `id` | `values-in/` (Android's legacy folder name for Indonesian) | Indonesia |
 | `zh` | `values-zh/` (Simplified) | 中文 |
 
 The picker uses `AppCompatDelegate.setApplicationLocales`, with
@@ -221,7 +236,12 @@ The picker uses `AppCompatDelegate.setApplicationLocales`, with
 per-app languages. The chosen tag is also kept in the app's own preferences,
 because below Android 13 a receiver started in a cold process does not get the
 per-app locale: `SmsReceiver` builds its notification strings through
-`AppLocale.wrap(context)`.
+`AppLocale.wrap(context)`. On Android 13 and later `wrap` returns the context
+unchanged, because the system already applies the per-app language there and a
+language changed in system Settings would leave the saved tag stale. The
+below-13 path cannot be run on this PC's emulator (API 35 only), so it is
+covered by code review and stays a known untested path until someone reports on
+an older phone.
 
 ### 6.2 Copy
 
@@ -240,6 +260,7 @@ Indonesian uses the words people say; loanwords in everyday use stay English.
 | `notif_channel` | Copied codes | Kode yang di-copy | 已复制的验证码 |
 | `notif_copied` | Copied. Just paste. | Sudah di-copy. Tinggal paste. | 已复制，直接粘贴即可。 |
 | `notif_tap_to_copy` | Tap to copy. | Tap untuk copy. | 点一下即可复制。 |
+| `notif_public` | Code copied | Kode sudah di-copy | 验证码已复制 |
 | `notif_from` | from %s | dari %s | 来自 %s |
 | `action_copy_again` | Copy again | Copy lagi | 再次复制 |
 | `try_title` | Try the detector | Coba deteksi | 试试识别 |
@@ -265,9 +286,13 @@ Indonesian uses the words people say; loanwords in everyday use stay English.
 | `update_offline` | No connection. Try again when online. | Tidak ada koneksi. Coba lagi kalau sudah online. | 没有网络，联网后再试。 |
 | `update_rate_limited` | GitHub is limiting requests. Try again in an hour. | GitHub lagi membatasi. Coba lagi sejam lagi. | GitHub 请求受限，一小时后再试。 |
 | `update_failed` | Could not check: %s | Gagal cek: %s | 检查失败：%s |
+| `update_download_failed` | Download failed. Try again. | Download gagal. Coba lagi. | 下载失败，请重试。 |
 
 `set_clip_clear_warn` is shown only if the spike finds that ownership of the
-clip cannot be verified.
+clip cannot be verified. `notif_public` is the lock-screen version of the
+notification, which never shows the code. The `%s` in `update_failed` is a short
+technical reason that is not translated (`HTTP 404`, `no APK in release`,
+`bad version tag`).
 
 ## 7. Updates
 
@@ -276,7 +301,7 @@ App opens (at most one automatic check per 24 h), or "Cek update" is tapped
    │  GET https://api.github.com/repos/dickofn/otpaste/releases/latest
    │      Accept: application/vnd.github+json     no token
    ▼
-UpdateState
+UpdateState      (plus Checking while the request runs)
    ├─ UpToDate        tag_name <= installed versionName
    ├─ Available       newer tag AND an asset whose name ends ".apk"
    ├─ Offline         UnknownHostException / connect failure
@@ -295,6 +320,12 @@ Available ─▶ Download ─▶ cacheDir/updates/otpaste-<v>.apk (old files del
 | Repos | private source + public release repo | one public repo |
 | Code | `src/update`, 1,842 lines with tests | `update/`, about 250 lines |
 | HTTP | `fetch` | `HttpsURLConnection` + `org.json`, no library |
+
+Release notes are not shown in the app; the version number is enough, and the
+notes live on the release page. Granting "install unknown apps" kills the app on
+some Android versions, so on every resume the update section checks for an
+already downloaded APK of a newer version and offers "Install" straight away
+instead of starting over.
 
 Version comparison is numeric on `major.minor.patch`; a tag that does not parse
 is `Failed`, not `UpToDate`. The 404 rule comes from Sisaldo, where a 404 once
@@ -327,6 +358,7 @@ the owner keeps a backup: losing it means no installed copy can ever update.
 app/src/main/java/io/github/dickofn/otpaste/
   detect/OtpExtractor.kt        pure Kotlin
   sms/SmsReceiver.kt            intake
+  sms/SmsParts.kt               pure: join multi-part bodies
   sms/ClipboardWriter.kt        sensitive clip write
   sms/CodeNotifier.kt           channel + notification
   sms/CopyAgainReceiver.kt      "Copy lagi"
@@ -340,6 +372,7 @@ app/src/main/java/io/github/dickofn/otpaste/
   update/ApkDownloader.kt
   update/ApkInstaller.kt
   ui/MainActivity.kt
+  ui/PermissionState.kt         pure
   ui/SetupScreen.kt  ui/HomeScreen.kt  ui/UpdateSection.kt  ui/Theme.kt
 ```
 
@@ -359,7 +392,7 @@ app/src/main/java/io/github/dickofn/otpaste/
 | Piece | State | Waiting on |
 |---|---|---|
 | SMS intake technique | ✅ proven in Sisaldo | - |
-| Detection rules | ✅ 26 of 26 on the corpus (JS reference) | Kotlin port, Task 3 |
+| Detection rules | ✅ 28 of 28 on the corpus (JS reference) | Kotlin port, Task 3 |
 | Background clipboard write | ❌ unproven | Task 2 spike |
 | Screen, languages, copy | ✅ designed | Task 5 |
 | Updater and release design | ✅ designed | Tasks 6 and 7 |
