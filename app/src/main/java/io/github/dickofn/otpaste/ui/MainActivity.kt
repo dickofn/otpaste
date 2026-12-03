@@ -1,6 +1,7 @@
 package io.github.dickofn.otpaste.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -30,10 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
+import androidx.core.content.PackageManagerCompat
 import io.github.dickofn.otpaste.R
 import io.github.dickofn.otpaste.settings.AppLocale
 import io.github.dickofn.otpaste.settings.Prefs
+import io.github.dickofn.otpaste.sms.CodeNotifier
 
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
@@ -42,6 +47,8 @@ class MainActivity : AppCompatActivity() {
     private var notificationsDeniedSilently = false
 
     private var permissions by mutableStateOf(PermissionState(false, false, false))
+    private var notificationNeed = NotificationFix.RequestPermission
+    private var unusedRestricted by mutableStateOf(false)
     private var notificationMinutes by mutableIntStateOf(Prefs.DEFAULT_NOTIFICATION_MINUTES)
     private var clipboardClearMinutes by mutableIntStateOf(Prefs.DEFAULT_CLIPBOARD_CLEAR_MINUTES)
 
@@ -90,6 +97,8 @@ class MainActivity : AppCompatActivity() {
                     if (permissions.ready) {
                         Box(body) {
                             HomeScreen(
+                                showUnusedWarning = unusedRestricted,
+                                onOpenUnusedSettings = ::openUnusedAppSettings,
                                 notificationMinutes = notificationMinutes,
                                 onNotificationMinutes = {
                                     prefs.notificationMinutes = it
@@ -120,6 +129,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshPermissions()
+        refreshUnusedAppRestrictions()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -131,35 +141,84 @@ class MainActivity : AppCompatActivity() {
     private fun refreshPermissions() {
         val sms = granted(Manifest.permission.RECEIVE_SMS)
         if (sms) smsDeniedSilently = false
-        val notifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            granted(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = NotificationManagerCompat.from(this)
+        val channel = manager.getNotificationChannelCompat(CodeNotifier.CHANNEL_ID)
+        notificationNeed = notificationFix(
+            sdk = Build.VERSION.SDK_INT,
+            permissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                granted(Manifest.permission.POST_NOTIFICATIONS),
+            deniedSilently = notificationsDeniedSilently,
+            appEnabled = manager.areNotificationsEnabled(),
+            channelBlocked = channel != null && channel.importance == NotificationManagerCompat.IMPORTANCE_NONE,
+        )
+        val notifications = notificationNeed == NotificationFix.None
         if (notifications) notificationsDeniedSilently = false
         permissions = PermissionState(sms, notifications, smsDeniedSilently)
+    }
+
+    /**
+     * Android 11+ can pause an app that has not been opened for months, and OTPaste is set up once
+     * and then left alone. The status comes back asynchronously; it is read again on every resume,
+     * so turning the setting off clears the warning on return.
+     */
+    private fun refreshUnusedAppRestrictions() {
+        val future = PackageManagerCompat.getUnusedAppRestrictionsStatus(this)
+        future.addListener(
+            {
+                unusedRestricted = try {
+                    warnAboutUnusedAppRestrictions(future.get())
+                } catch (_: Exception) {
+                    false
+                }
+            },
+            ContextCompat.getMainExecutor(this),
+        )
+    }
+
+    private fun openUnusedAppSettings() {
+        startSafely(IntentCompat.createManageUnusedAppRestrictionsIntent(this, packageName))
     }
 
     private fun granted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     /**
-     * Once the notification dialog will no longer show, the Allow button opens the app's
-     * notification settings instead of doing nothing.
+     * Asks for the permission while the dialog can still show. Otherwise (the dialog will no longer
+     * show, notifications are off for the app, or the codes channel is blocked) the Allow button
+     * opens the matching settings screen instead of doing nothing.
      */
     private fun allowNotifications() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (notificationsDeniedSilently) {
-            startActivity(
+        when (notificationNeed) {
+            NotificationFix.None -> Unit
+            NotificationFix.RequestPermission ->
+                // notificationFix gives this only on Android 13+; the check is for lint and safety.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            NotificationFix.AppSettings -> startSafely(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
             )
-        } else {
-            notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+            NotificationFix.ChannelSettings -> startSafely(
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, CodeNotifier.CHANNEL_ID),
+            )
         }
     }
 
     private fun openAppInfo() {
-        startActivity(
+        startSafely(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
         )
+    }
+
+    private fun startSafely(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // No such settings screen on this phone; nothing more the app can do.
+        }
     }
 
     /**

@@ -37,4 +37,22 @@ class PermissionStateTest {
             }
         }
     }
+
+    @Test
+    fun notificationFixOnAndroid13AndLater() {
+        val sdk = 33
+        assertEquals(NotificationFix.None, notificationFix(sdk, true, false, true, false))
+        assertEquals(NotificationFix.RequestPermission, notificationFix(sdk, false, false, false, false))
+        assertEquals(NotificationFix.AppSettings, notificationFix(sdk, false, true, false, false))
+        assertEquals(NotificationFix.AppSettings, notificationFix(sdk, true, false, false, false))
+        assertEquals(NotificationFix.ChannelSettings, notificationFix(sdk, true, false, true, true))
+    }
+
+    @Test
+    fun notificationFixBelowAndroid13IgnoresThePermission() {
+        val sdk = 31
+        assertEquals(NotificationFix.None, notificationFix(sdk, false, false, true, false))
+        assertEquals(NotificationFix.AppSettings, notificationFix(sdk, false, false, false, false))
+        assertEquals(NotificationFix.ChannelSettings, notificationFix(sdk, false, false, true, true))
+    }
 }

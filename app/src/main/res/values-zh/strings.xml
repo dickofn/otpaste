@@ -16,6 +16,9 @@
     <string name="notif_from">来自 %s</string>
     <string name="action_copy_again">再次复制</string>
 
+    <string name="unused_warn">安卓会暂停几个月未打开的应用。请为 OTPaste 关闭此功能，以便持续复制验证码。</string>
+    <string name="unused_open">打开设置</string>
+
     <string name="try_title">试试识别</string>
     <string name="try_hint">把短信粘贴到这里</string>
     <string name="try_found">识别到验证码：%s</string>

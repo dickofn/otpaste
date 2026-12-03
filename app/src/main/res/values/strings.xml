@@ -23,6 +23,9 @@
     <string name="notif_from">from %s</string>
     <string name="action_copy_again">Copy again</string>
 
+    <string name="unused_warn">Android pauses apps you have not opened for a few months. Turn that off for OTPaste so it keeps copying codes.</string>
+    <string name="unused_open">Open settings</string>
+
     <string name="try_title">Try the detector</string>
     <string name="try_hint">Paste an SMS here</string>
     <string name="try_found">Code found: %s</string>

@@ -16,6 +16,9 @@
     <string name="notif_from">dari %s</string>
     <string name="action_copy_again">Copy lagi</string>
 
+    <string name="unused_warn">Android bisa menjeda aplikasi yang lama tidak dibuka. Matikan itu untuk OTPaste supaya kode tetap di-copy.</string>
+    <string name="unused_open">Buka setelan</string>
+
     <string name="try_title">Coba deteksi</string>
     <string name="try_hint">Paste SMS di sini</string>
     <string name="try_found">Kode ketemu: %s</string>

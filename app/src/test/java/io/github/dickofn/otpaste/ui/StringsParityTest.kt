@@ -20,7 +20,7 @@ class StringsParityTest {
         "language", "language_system", "version", "update_check", "update_checking",
         "update_latest", "update_available", "update_download", "update_downloading",
         "update_install", "update_allow_install", "update_offline", "update_rate_limited",
-        "update_failed", "update_download_failed",
+        "update_failed", "update_download_failed", "unused_warn", "unused_open",
     )
 
     private fun resDir(): File {

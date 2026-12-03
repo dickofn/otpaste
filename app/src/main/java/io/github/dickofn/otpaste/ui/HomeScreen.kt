@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +44,8 @@ private val clipboardChoices = listOf(0, 1, 3, 5)
 /** "After setup": status, the detector tryout, the two settings and the update slot. */
 @Composable
 fun HomeScreen(
+    showUnusedWarning: Boolean,
+    onOpenUnusedSettings: () -> Unit,
     notificationMinutes: Int,
     onNotificationMinutes: (Int) -> Unit,
     clipboardClearMinutes: Int,
@@ -48,6 +53,7 @@ fun HomeScreen(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         StatusLine()
+        if (showUnusedWarning) UnusedAppWarning(onOpenUnusedSettings)
         TryDetector()
         HorizontalDivider()
         SettingRow(
@@ -77,6 +83,23 @@ private fun StatusLine() {
         Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
         Spacer(Modifier.width(12.dp))
         Text(stringResource(R.string.status_active), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** Shown only while Android may pause the app for not being opened; the button opens that setting. */
+@Composable
+private fun UnusedAppWarning(onOpen: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.unused_warn), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = onOpen) { Text(stringResource(R.string.unused_open)) }
+        }
     }
 }
 
