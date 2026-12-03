@@ -48,7 +48,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest assembleRelease -PversionName=${GITHUB_REF_NAME#v}
+        run: ./gradlew testDebugUnitTest assembleRelease "-PversionName=${GITHUB_REF_NAME#v}"
 
       - name: Name the APK
         run: |
@@ -70,4 +70,11 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$APK" --generate-notes
+        # A suffixed tag (v1.0.0-rc1) is a prerelease, so it never shows as "latest" and the
+        # in-app update check (releases/latest) never offers it.
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in
+            *-*) prerelease="--prerelease" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" "$APK" --generate-notes $prerelease

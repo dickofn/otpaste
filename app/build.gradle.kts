@@ -7,9 +7,10 @@ plugins {
 
 // -PversionName=1.2.3 sets the name; the code is major*10000 + minor*100 + patch.
 // An explicit -PversionName must be MAJOR.MINOR.PATCH with an optional -suffix
-// ("1.2.3", "1.2.3-rc1"); anything else fails the build. Only the unset default
-// "0.0.0-dev" gets the fallback code 1.
-val versionPattern = Regex("^([0-9]+)\\.([0-9]+)\\.([0-9]+)(-[0-9A-Za-z.]+)?$")
+// ("1.2.3", "1.2.3-rc1"); anything else fails the build. Major has 1-3 digits, minor and
+// patch 1-2, so the code stays unique (1.100.0 would otherwise collide with 2.0.0). Only the
+// unset default "0.0.0-dev" gets the fallback code 1.
+val versionPattern = Regex("^([0-9]{1,3})\\.([0-9]{1,2})\\.([0-9]{1,2})(-[0-9A-Za-z.]+)?$")
 val explicitVersionName: String? = findProperty("versionName") as String?
 val appVersionName: String = explicitVersionName ?: "0.0.0-dev"
 val appVersionCode: Int = run {
@@ -17,7 +18,8 @@ val appVersionCode: Int = run {
     if (explicitVersionName != null && match == null) {
         throw GradleException(
             "-PversionName=\"$explicitVersionName\" is not MAJOR.MINOR.PATCH with an optional " +
-                "-suffix (for example 1.2.3 or 1.2.3-rc1). Drop any leading \"v\".",
+                "-suffix (for example 1.2.3 or 1.2.3-rc1), with major up to 3 digits and minor " +
+                "and patch up to 2. Drop any leading \"v\".",
         )
     }
     if (match == null) {
@@ -56,6 +58,7 @@ val hasReleaseSigning = missingSigningKeys.isEmpty()
 // callback so debug builds and unit tests never trip it; only a requested release
 // task fails.
 gradle.taskGraph.whenReady {
+    // Any task whose name contains "Release" counts, build and test aggregates included, on purpose.
     val releaseRequested = allTasks.any { it.project == project && it.name.contains("Release") }
     if (releaseRequested && missingSigningKeys.isNotEmpty() && missingSigningKeys.size < signingValues.size) {
         throw GradleException(
