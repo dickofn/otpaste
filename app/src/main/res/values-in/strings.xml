@@ -1,9 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="status_active">Aktif. Menunggu SMS.</string>
+    <string name="setup_title">Tinggal 2 langkah</string>
+    <string name="setup_title_one">Tinggal 1 langkah</string>
+    <string name="perm_sms">Izin baca SMS masuk</string>
+    <string name="perm_notif">Izin notifikasi</string>
+    <string name="allow">Izinkan</string>
+    <string name="restricted_help">Tombol Izinkan abu-abu? Buka Info aplikasi, tap titik tiga, lalu Izinkan setelan terbatas.</string>
+    <string name="open_app_info">Buka Info aplikasi</string>
+
     <string name="notif_channel">Kode yang di-copy</string>
     <string name="notif_copied">Sudah di-copy. Tinggal paste.</string>
     <string name="notif_tap_to_copy">Tap untuk copy.</string>
     <string name="notif_public">Kode sudah di-copy</string>
     <string name="notif_from">dari %s</string>
     <string name="action_copy_again">Copy lagi</string>
+
+    <string name="try_title">Coba deteksi</string>
+    <string name="try_hint">Paste SMS di sini</string>
+    <string name="try_found">Kode ketemu: %s</string>
+    <string name="try_none">Tidak ada kode di SMS ini.</string>
+
+    <string name="set_notif_timeout">Notifikasi hilang</string>
+    <string name="set_clip_clear">Hapus clipboard</string>
+    <string name="set_clip_clear_warn">Ikut menghapus apa pun yang kamu copy setelah kodenya.</string>
+    <string name="off">Mati</string>
+    <string name="minutes">%d mnt</string>
+    <string name="language">Bahasa</string>
+    <string name="language_system">Ikut HP</string>
+
+    <string name="version">Versi %s</string>
+    <string name="update_check">Cek update</string>
+    <string name="update_checking">Lagi cek…</string>
+    <string name="update_latest">Sudah versi terbaru.</string>
+    <string name="update_available">Versi %s tersedia</string>
+    <string name="update_download">Download</string>
+    <string name="update_downloading">Lagi download… %d%%</string>
+    <string name="update_install">Install</string>
+    <string name="update_allow_install">Izinkan OTPaste install update, lalu balik ke sini.</string>
+    <string name="update_offline">Tidak ada koneksi. Coba lagi kalau sudah online.</string>
+    <string name="update_rate_limited">GitHub lagi membatasi. Coba lagi sejam lagi.</string>
+    <string name="update_failed">Gagal cek: %s</string>
+    <string name="update_download_failed">Download gagal. Coba lagi.</string>
 </resources>

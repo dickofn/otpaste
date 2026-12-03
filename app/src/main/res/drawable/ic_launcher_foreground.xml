@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A clipboard outline holding six dots, drawn inside the 66dp safe zone of the 108dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M43,36H65A5,5 0,0 1,70 41V73A5,5 0,0 1,65 78H43A5,5 0,0 1,38 73V41A5,5 0,0 1,43 36Z"
+        android:strokeWidth="4"
+        android:strokeColor="#FF1C49CF" />
+    <path
+        android:fillColor="#FF1C49CF"
+        android:pathData="M49,31H59A3,3 0,0 1,62 34V38A3,3 0,0 1,59 41H49A3,3 0,0 1,46 38V34A3,3 0,0 1,49 31Z" />
+    <path
+        android:fillColor="#FF1C49CF"
+        android:pathData="M41.8,54a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0ZM50.8,54a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0ZM59.8,54a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0ZM41.8,65a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0ZM50.8,65a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0ZM59.8,65a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0Z" />
+</vector>
