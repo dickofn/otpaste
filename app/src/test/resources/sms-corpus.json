@@ -34,5 +34,10 @@
   {"label":"code word but only a space-grouped phone number (synthetic)","expected":null,"body":"Kode OTP. Hubungi 0812 3456 7890"},
   {"label":"3 and 4 digits split by a space (synthetic)","expected":null,"body":"kode 123 4567"},
   {"label":"code followed by a single small number (synthetic)","expected":"123456","body":"Kode OTP 123456 5 menit"},
-  {"label":"4-digit code after letters and a dash (synthetic)","expected":"2041","body":"Kode OTP AB-2041"}
+  {"label":"4-digit code after letters and a dash (synthetic)","expected":"2041","body":"Kode OTP AB-2041"},
+  {"label":"6-digit code one space before a date (synthetic)","expected":"482913","body":"Kode OTP 482913 2026-12-03 10:42"},
+  {"label":"6-digit code one space after a clock time (synthetic)","expected":"482913","body":"10:42 482913 adalah kode OTP"},
+  {"label":"6-digit code after a date and a clock time (synthetic)","expected":"482913","body":"03/12/2026 10:42 482913 kode OTP Anda"},
+  {"label":"6-digit code before a 3-digit number (synthetic)","expected":"482913","body":"Kode OTP 482913 100 detik"},
+  {"label":"6-digit code after a single digit (synthetic)","expected":"482913","body":"Kode OTP 5 482913"}
 ]

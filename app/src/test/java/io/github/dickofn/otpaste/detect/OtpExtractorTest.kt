@@ -36,6 +36,8 @@ class OtpExtractorTest {
         assertNull(OtpExtractor.extract("Jangan berikan kode OTP. Hubungi 0812 3456 7890"))
         assertNull(OtpExtractor.extract("kode 12 3456"))
         assertNull(OtpExtractor.extract("kode 4567 890"))
+        assertNull(OtpExtractor.extract("kode 12 34567"))
+        assertNull(OtpExtractor.extract("kode 34567 890"))
     }
     @Test fun `a code next to a short number survives`() {
         assertEquals("123456", OtpExtractor.extract("Kode OTP 123456 5 menit"))

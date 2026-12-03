@@ -14,10 +14,12 @@ object OtpExtractor {
         RegexOption.IGNORE_CASE,
     )
 
-    // The 4-to-8-digit form is not a code inside a space-grouped number: not after a digit and
-    // one space, and not before one space and 3 more digits (`0812 3456 7890`, `123 4567`).
+    // A 4- or 5-digit run is not a code inside a space-grouped number (phone groups are 3 to 4
+    // digits): not after a digit and one space, and not before one space and 3 more digits
+    // (`0812 3456 7890`, `123 4567`). A 6-to-8-digit run is never rejected for that, so a code one
+    // space from a time, a date or a count still counts (`10:42 482913`, `482913 100 detik`).
     private val CANDIDATE = Regex(
-        "(?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|(?<![0-9] )[0-9]{4,8}(?! [0-9]{3}))" +
+        "(?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{6,8}|(?<![0-9] )[0-9]{4,5}(?! [0-9]{3}))" +
             "(?![0-9:/]|[.,-][0-9])",
     )
 

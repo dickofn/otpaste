@@ -44,8 +44,8 @@ fun decide(
     installed: String,
     httpStatus: Int,
     body: String?,
-    rateLimitReset: String? = null,
-    nowMillis: Long = 0L,
+    rateLimitReset: String?,
+    nowMillis: Long,
 ): UpdateState {
     if (httpStatus == 403 || httpStatus == 429) {
         return UpdateState.RateLimited(minutesUntilReset(rateLimitReset, nowMillis))
@@ -64,13 +64,18 @@ fun decide(
     }
 }
 
-/** Whole minutes from [nowMillis] until the epoch-seconds [reset], rounded up, at least 1. */
+/**
+ * Whole minutes from [nowMillis] until the epoch-seconds [reset], rounded up, at least 1. GitHub's
+ * window is one hour, so more than 60 means the phone clock is off: null, the generic message.
+ */
 private fun minutesUntilReset(reset: String?, nowMillis: Long): Int? {
     val resetSeconds = reset?.trim()?.toLongOrNull() ?: return null
     val leftMillis = resetSeconds * 1000 - nowMillis
-    val minutes = (leftMillis + 59_999) / 60_000
-    return minutes.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+    val minutes = ((leftMillis + 59_999) / 60_000).coerceAtLeast(1L)
+    return if (minutes > MAX_RESET_MINUTES) null else minutes.toInt()
 }
+
+private const val MAX_RESET_MINUTES = 60L
 
 /**
  * Maps a failed request to a state. Only "could not reach GitHub" is Offline: DNS, a refused or

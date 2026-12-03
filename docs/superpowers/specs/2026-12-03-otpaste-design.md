@@ -148,7 +148,7 @@ null. One message gives at most one code.
 |---|---|---|---|
 | 1 | The message must contain a code word | `Transfer berhasil. Saldo Rp8.120.450` | null |
 | 2 | Candidates: 4 to 8 digits, or 3+3 digits split by one space or dash. Letters may touch the digits | `ktzb-641207`, `OTP695173`, `731 204` | `641207`, `695173`, `731204` |
-| 3 | Not a candidate: digits that are part of a decimal or grouped number, a time, or a longer number. A 4-to-8-digit run is also skipped when a digit and one space come before it, or one space and 3 or more digits follow it | `52.310,00`, `7:26PM`, `1234567890`, `0812 3456 7890`, `123 4567` | skipped |
+| 3 | Not a candidate: digits that are part of a decimal or grouped number, a time, or a longer number. A 4- or 5-digit run is also skipped when a digit and one space come before it, or one space and 3 or more digits follow it (phone groups are 3 to 4 digits); a 6-to-8-digit run is never skipped for this | `52.310,00`, `7:26PM`, `1234567890`, `0812 3456 7890`, `123 4567` skipped; `10:42 482913` | `482913` |
 | 4 | Money is never a code | `Rp 75000`, `IDR 52.310,00` | skipped |
 | 5 | Phone, card, account and reference numbers are never a code, including the tail of a dashed number. The field name may carry a colon | `Hub 1500090`, `No Kartu 4410`, `ref 20931`, `No. Rek: 12345678`, `0812-3456-7890` | skipped |
 | 6 | A year inside a date is never a code. A bare `-` or `/` marks a date only after a digit or a month name | `02-Dec-2026`, `02/12/2026` skipped; `AB-2041` | `2041` |
@@ -162,7 +162,7 @@ name, space-grouped numbers, and the dash before a year):
 ```
 CODE_WORD = otp|kode|code|verifi|(?<![A-Za-z])pin(?![A-Za-z])|token|passcode|
             password|sandi|otentikasi|autentikasi|验证码|校验码|动态码|动态密码|确认码
-CANDIDATE = (?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|(?<![0-9] )[0-9]{4,8}(?! [0-9]{3}))
+CANDIDATE = (?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{6,8}|(?<![0-9] )[0-9]{4,5}(?! [0-9]{3}))
             (?![0-9:/]|[.,-][0-9])
 before    = the 14 characters in front of the candidate
 MONEY     = (?<![A-Za-z])(rp|idr|usd|sgd|myr|\$)\.?SPACE*$       tested on `before`
@@ -185,7 +185,7 @@ the phone only. ASCII classes behave the same on both.
 
 `\s` is also avoided, because ICU's `\s` includes NBSP and other Unicode spaces and the JVM's does not; `SPACE` lists them explicitly so both engines agree.
 
-The corpus (`app/src/test/resources/sms-corpus.json`, 36 entries) is the
+The corpus (`app/src/test/resources/sms-corpus.json`, 41 entries) is the
 acceptance test. Twelve entries are real messages the owner supplied, with the
 digits changed because the repo is public. A message the detector gets wrong in
 the field is fixed by adding it to the corpus first.
@@ -332,7 +332,8 @@ UpdateState      (plus Checking while the request runs)
    ├─ Offline         UnknownHostException, ConnectException, NoRouteToHostException,
    │                  or SocketTimeoutException before the response started
    ├─ RateLimited     403 or 429; carries the minutes until X-RateLimit-Reset
-   │                  (rounded up, at least 1) when the header is there
+   │                  (rounded up, at least 1) when the header is there and
+   │                  says 60 or less; more means a wrong clock, so no minutes
    └─ Failed(reason)  anything else, including 404 and a release with no APK
         never reported as "up to date"
 
@@ -428,7 +429,7 @@ app/src/main/java/io/github/dickofn/otpaste/
 | Piece | State | Waiting on |
 |---|---|---|
 | SMS intake technique | ✅ proven in Sisaldo | - |
-| Detection rules | ✅ 36 of 36 on the corpus in Kotlin (28 by JS reference, 2 added in Task 3, 6 added for 1.0.1) | - |
+| Detection rules | ✅ 41 of 41 on the corpus in Kotlin (28 by JS reference, 2 added in Task 3, 11 added for 1.0.1) | - |
 | Background clipboard write | ✅ works on the emulator, API 35 (`docs/spike-clipboard.md`) | Owner's phone check |
 | Screen, languages, copy | ✅ built and checked in 3 languages, light and dark | - |
 | Updater and release | ✅ v0.9.0 updated to v1.0.0 in the app on the emulator | - |
