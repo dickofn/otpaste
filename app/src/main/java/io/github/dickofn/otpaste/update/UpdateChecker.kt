@@ -1,8 +1,13 @@
 package io.github.dickofn.otpaste.update
 
 import java.io.IOException
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.net.URL
+import javax.net.ssl.SSLException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -42,10 +47,25 @@ fun decide(installed: String, httpStatus: Int, body: String?): UpdateState {
     }
 }
 
+/**
+ * Maps a failed request to a state. Only "could not reach GitHub" is Offline: DNS, a refused or
+ * unroutable connect, or a timeout before any response arrived. A TLS failure (often a wrong
+ * phone clock) and anything after the response started are Failed, so the user is not told
+ * "no connection" while online.
+ */
+fun stateForFailure(error: IOException, responded: Boolean): UpdateState = when {
+    error is SSLException -> UpdateState.Failed("TLS error")
+    error is UnknownHostException || error is ConnectException || error is NoRouteToHostException ->
+        UpdateState.Offline
+    error is SocketTimeoutException && !responded -> UpdateState.Offline
+    else -> UpdateState.Failed("network error")
+}
+
 object UpdateChecker {
     private const val TIMEOUT_MS = 10_000
 
     suspend fun check(installed: String): UpdateState = withContext(Dispatchers.IO) {
+        var responded = false
         try {
             val connection = URL(RELEASES_URL).openConnection() as HttpURLConnection
             try {
@@ -53,14 +73,14 @@ object UpdateChecker {
                 connection.readTimeout = TIMEOUT_MS
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
                 val status = connection.responseCode
+                responded = true
                 val body = if (status == 200) connection.inputStream.bufferedReader().use { it.readText() } else null
                 decide(installed, status, body)
             } finally {
                 connection.disconnect()
             }
-        } catch (_: IOException) {
-            // DNS failure, refused or timed-out connect, a dropped link: all "no connection".
-            UpdateState.Offline
+        } catch (e: IOException) {
+            stateForFailure(e, responded)
         }
     }
 }

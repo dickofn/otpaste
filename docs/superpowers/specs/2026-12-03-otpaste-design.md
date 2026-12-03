@@ -295,7 +295,7 @@ Indonesian uses the words people say; loanwords in everyday use stay English.
 clip cannot be verified. `notif_public` is the lock-screen version of the
 notification, which never shows the code. The `%s` in `update_failed` is a short
 technical reason that is not translated (`HTTP 404`, `no APK in release`,
-`bad version tag`).
+`bad version tag`, `TLS error`, `network error`).
 
 ## 7. Updates
 
@@ -307,7 +307,8 @@ App opens (at most one automatic check per 24 h), or "Cek update" is tapped
 UpdateState      (plus Checking while the request runs)
    ├─ UpToDate        tag_name <= installed versionName
    ├─ Available       newer tag AND an asset whose name ends ".apk"
-   ├─ Offline         UnknownHostException / connect failure
+   ├─ Offline         UnknownHostException, ConnectException, NoRouteToHostException,
+   │                  or SocketTimeoutException before the response started
    ├─ RateLimited     403 or 429
    └─ Failed(reason)  anything else, including 404 and a release with no APK
         never reported as "up to date"
