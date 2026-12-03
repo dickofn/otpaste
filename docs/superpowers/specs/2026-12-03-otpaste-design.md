@@ -410,9 +410,10 @@ app/src/main/java/io/github/dickofn/otpaste/
 | Piece | State | Waiting on |
 |---|---|---|
 | SMS intake technique | ✅ proven in Sisaldo | - |
-| Detection rules | ✅ 30 of 30 on the corpus (28 by JS reference, 2 added in Task 3) | Kotlin port, Task 3 |
-| Background clipboard write | ❌ unproven | Task 2 spike |
-| Screen, languages, copy | ✅ designed | Task 5 |
-| Updater and release design | ✅ designed | Tasks 6 and 7 |
-| Release keystore and repo secrets | ❌ not created | Owner, during Task 7 |
-| App code | ❌ not started | "exec otpaste" in a fresh session |
+| Detection rules | ✅ 30 of 30 on the corpus in Kotlin (28 by JS reference, 2 added in Task 3) | - |
+| Background clipboard write | ✅ works on the emulator, API 35 (`docs/spike-clipboard.md`) | Owner's phone check |
+| Screen, languages, copy | ✅ built and checked in 3 languages, light and dark | - |
+| Updater and release | ✅ v0.9.0 updated to v1.0.0 in the app on the emulator | - |
+| Release keystore and repo secrets | ✅ created; owner keeps the backup | - |
+| App code | ✅ v1.0.0 released | - |
+| Sideload on Indonesian phones | ❌ Android developer verification | Owner registers package and key |
