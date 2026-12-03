@@ -14,8 +14,11 @@ object OtpExtractor {
         RegexOption.IGNORE_CASE,
     )
 
+    // The 4-to-8-digit form is not a code inside a space-grouped number: not after a digit and
+    // one space, and not before one space and 3 more digits (`0812 3456 7890`, `123 4567`).
     private val CANDIDATE = Regex(
-        "(?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|[0-9]{4,8})(?![0-9:/]|[.,-][0-9])",
+        "(?<![0-9.,/]|[0-9][:-])([0-9]{3}[ -][0-9]{3}|(?<![0-9] )[0-9]{4,8}(?! [0-9]{3}))" +
+            "(?![0-9:/]|[.,-][0-9])",
     )
 
     // Explicit whitespace set instead of \s: ICU's \s includes NBSP and other Unicode
@@ -30,14 +33,18 @@ object OtpExtractor {
         RegexOption.IGNORE_CASE,
     )
 
+    // A field name, optionally followed by a colon with an optional period before it
+    // (`Rek:`, `No. Rek: `, `No.: `).
     private val NOT_CODE = Regex(
-        "(?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info:?|rek|rekening|ref|" +
-            "kartu|card|no\\.?)$SPACE*$",
+        "(?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info|rek|rekening|ref|" +
+            "kartu|card|no\\.?)(\\.?:)?$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 
+    // A bare `-` or `/` marks a date only after a digit or a month name (`02-Dec-`, `02/12/`),
+    // so `AB-2041` is still a code.
     private val YEAR_CTX = Regex(
-        "([-/]|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*$SPACE*$",
+        "((jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[A-Za-z]*[-/]?|[0-9][-/])$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 

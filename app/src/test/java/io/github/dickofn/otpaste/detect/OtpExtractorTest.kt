@@ -25,6 +25,30 @@ class OtpExtractorTest {
         assertEquals("482913", OtpExtractor.extract("PIN 4829 atau kode 482913"))
     @Test fun `tail of a dashed phone number is not a code`() =
         assertNull(OtpExtractor.extract("Jangan berikan kode OTP. Hubungi 0812-3456-7890"))
+    @Test fun `field names followed by a colon are never a code`() {
+        assertNull(OtpExtractor.extract("Kode OTP. Ref: 20931"))
+        assertNull(OtpExtractor.extract("Kode OTP. Kartu: 4410"))
+        assertNull(OtpExtractor.extract("Kode OTP. Hub: 1500090"))
+        assertNull(OtpExtractor.extract("Kode OTP. Telp: 1500888"))
+        assertNull(OtpExtractor.extract("Kode OTP. No.: 12345678"))
+    }
+    @Test fun `tail of a space-grouped number is not a code`() {
+        assertNull(OtpExtractor.extract("Jangan berikan kode OTP. Hubungi 0812 3456 7890"))
+        assertNull(OtpExtractor.extract("kode 12 3456"))
+        assertNull(OtpExtractor.extract("kode 4567 890"))
+    }
+    @Test fun `a code next to a short number survives`() {
+        assertEquals("123456", OtpExtractor.extract("Kode OTP 123456 5 menit"))
+        assertEquals("123456", OtpExtractor.extract("Berlaku 5 menit. Kode OTP 123456 15 detik"))
+        assertEquals("731204", OtpExtractor.extract("Kode 731 204 berlaku 5 menit"))
+    }
+    @Test fun `a dash or slash marks a year only after a digit or a month`() {
+        assertEquals("2041", OtpExtractor.extract("Kode OTP AB-2041"))
+        assertNull(OtpExtractor.extract("Password diubah 02/12/2026"))
+        assertNull(OtpExtractor.extract("Password diubah 02-Dec-2026"))
+        assertNull(OtpExtractor.extract("Password diubah Dec/2026"))
+        assertNull(OtpExtractor.extract("Password diubah 2 Desember 2026"))
+    }
     @Test fun `exclusion words only count as whole words`() {
         assertEquals("123456", OtpExtractor.extract("Kode OTP Domino 123456"))
         assertEquals("482913", OtpExtractor.extract("Kode OTP utk sewa 482913"))

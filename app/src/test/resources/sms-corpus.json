@@ -28,5 +28,11 @@
   {"label":"exclusion word inside another word (synthetic)","expected":"482913","body":"Kode OTP utk sewa Domino 482913, berlaku 5 menit."},
   {"label":"empty body","expected":null,"body":""},
   {"label":"NBSP between Rp and amount (synthetic)","expected":null,"body":"Kode OTP tidak dikirim. Tagihan Rp\u00a075000 jatuh tempo."},
-  {"label":"NBSP after Hub (synthetic)","expected":null,"body":"Jangan berikan kode OTP ke siapa pun. Hub\u00a01500090"}
+  {"label":"NBSP after Hub (synthetic)","expected":null,"body":"Jangan berikan kode OTP ke siapa pun. Hub\u00a01500090"},
+  {"label":"account number after a field name with a colon (synthetic)","expected":null,"body":"Kode OTP. No. Rek: 12345678"},
+  {"label":"reference with a colon after the code (synthetic)","expected":"482913","body":"Kode OTP 482913. Ref: 20931"},
+  {"label":"code word but only a space-grouped phone number (synthetic)","expected":null,"body":"Kode OTP. Hubungi 0812 3456 7890"},
+  {"label":"3 and 4 digits split by a space (synthetic)","expected":null,"body":"kode 123 4567"},
+  {"label":"code followed by a single small number (synthetic)","expected":"123456","body":"Kode OTP 123456 5 menit"},
+  {"label":"4-digit code after letters and a dash (synthetic)","expected":"2041","body":"Kode OTP AB-2041"}
 ]
