@@ -69,6 +69,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // The tryout field can hold a pasted SMS; keep it out of the recents thumbnail. Not
+        // FLAG_SECURE, which would also block the user's own screenshots.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         prefs = Prefs(this)
         notificationMinutes = prefs.notificationMinutes
         clipboardClearMinutes = prefs.clipboardClearMinutes

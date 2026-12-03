@@ -24,8 +24,10 @@ object CodeNotifier {
 
     /**
      * Posts (or replaces) the one code notification. The code is the title, so it also sits in
-     * the notification; the lock screen shows only the public version. If notifications are not
-     * allowed, nothing is posted; the copy itself has already happened.
+     * the notification. When the phone hides sensitive lock-screen content, the lock screen shows
+     * the public version, which has no code; with "show all content" Android shows the full
+     * notification there, as it does for the SMS itself. If notifications are not allowed,
+     * nothing is posted; the copy itself has already happened.
      */
     fun show(context: Context, code: String, sender: String?, copied: Boolean) {
         val text = AppLocale.wrap(context)
