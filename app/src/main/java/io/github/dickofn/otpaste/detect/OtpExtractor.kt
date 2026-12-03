@@ -25,11 +25,15 @@ object OtpExtractor {
     // digits): not after a digit and one space, and not before one space and 3 more digits
     // (`0812 3456 7890`, `123 4567`; any SPACE member counts, NBSP included). A 6-to-8-digit run
     // is never rejected for that, so a code one space from a time, a date or a count still counts
-    // (`10:42 482913`, `482913 100 detik`). A `/` blocks a run only after a digit (`02/12/2026`),
-    // so `AB/2041` is still a code.
+    // (`10:42 482913`, `482913 100 detik`). A 3+3 pair is not a code when 3 digits and a space come
+    // before it or a space and 3 digits follow it (`021 500 888`, `0812 345 678`); `10:42 731 204`
+    // still counts. A `/` blocks a run only after a digit (`02/12/2026`), so `AB/2041` is still a
+    // code.
     private val CANDIDATE = Regex(
-        "(?<![0-9.,]|[0-9][:/-])" +
-            "([0-9]{3}[ -][0-9]{3}|[0-9]{6,8}|(?<![0-9]$SPACE)[0-9]{4,5}(?!$SPACE[0-9]{3}))" +
+        "(?<![0-9.,]|[0-9][:/-])(" +
+            "(?<![0-9]{3}$SPACE)[0-9]{3}[ -][0-9]{3}(?!$SPACE[0-9]{3})|" +
+            "[0-9]{6,8}|" +
+            "(?<![0-9]$SPACE)[0-9]{4,5}(?!$SPACE[0-9]{3}))" +
             "(?![0-9:/]|[.,-][0-9])",
     )
 
@@ -40,16 +44,25 @@ object OtpExtractor {
 
     // A field name, bare or followed by a colon (an optional period and spaces may come before
     // the colon: `Rek:`, `No.: `, `Hub : `). A period alone counts only after the abbreviations
-    // written that way before a number (`Ref. `, `No. `, `Telp. `), so a sentence that ends in a
+    // written that way before a number (`Ref. `, `No. `, `Telp. `, `hub. `), so a sentence that ends in a
     // field word (`via WA. 482913`) does not hide the code after it.
     private val NOT_CODE = Regex(
         "(?<![A-Za-z])((call|hub|hubungi|telp|tel|wa|info|rek|rekening|ref|" +
-            "kartu|card|no)(\\.?$SPACE*:)?|(ref|rek|no|telp|tel)\\.)$SPACE*$",
+            "kartu|card|no)(\\.?$SPACE*:)?|(ref|rek|no|telp|tel|hub)\\.)$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 
-    // An area code in parentheses (`(021) `, `(+62) `) means the number after it is a phone number.
+    // An area code in parentheses (`(021) `, `(+62) `) means the number after it is a phone number,
+    // and the area code itself is not a code either: a candidate right after `(` or `(+` is skipped
+    // when `)` and a 3-digit group follow it (`(0361) 223 344`), but not in `(4829) berlaku`.
     private val AREA_CODE = Regex("\\([+]?[0-9]{2,4}\\)$SPACE*$")
+    private val AREA_CODE_OPEN = Regex("\\([+]?$")
+    private val AREA_CODE_CLOSE = Regex("^\\)$SPACE*[0-9]{3}")
+
+    // A number in a link path (`s.id/2041`, `bank.co.id/v/2041`): a domain, `/`, then path
+    // characters up to the candidate. Tested on a longer window than `before` so a deep path
+    // still reaches its domain.
+    private val URL_PATH = Regex("[A-Za-z0-9]\\.[A-Za-z]{2,}/[A-Za-z0-9._~/-]*$")
 
     // A bare `-` or `/` marks a date only after a digit or a month name (`02-Dec-`, `02/12/`),
     // so `AB-2041` is still a code.
@@ -59,6 +72,8 @@ object OtpExtractor {
     )
 
     private const val BEFORE_CHARS = 14
+    private const val URL_CHARS = 64
+    private const val AFTER_CHARS = 8
 
     fun extract(body: String): String? {
         // Start indices of every code word, ascending (findAll goes left to right).
@@ -75,6 +90,12 @@ object OtpExtractor {
             if (MONEY.containsMatchIn(before)) continue
             if (NOT_CODE.containsMatchIn(before)) continue
             if (AREA_CODE.containsMatchIn(before)) continue
+            if (AREA_CODE_OPEN.containsMatchIn(before)) {
+                val end = m.range.last + 1
+                val after = body.substring(end, minOf(body.length, end + AFTER_CHARS))
+                if (AREA_CODE_CLOSE.containsMatchIn(after)) continue
+            }
+            if (URL_PATH.containsMatchIn(body.substring(maxOf(0, start - URL_CHARS), start))) continue
             if (value.length == 4) {
                 val year = value.toInt()
                 if (year in 1900..2099 && YEAR_CTX.containsMatchIn(before)) continue

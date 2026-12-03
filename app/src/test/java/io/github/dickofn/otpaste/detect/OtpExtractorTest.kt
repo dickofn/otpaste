@@ -38,6 +38,8 @@ class OtpExtractorTest {
         assertNull(OtpExtractor.extract("kode 4567 890"))
         assertNull(OtpExtractor.extract("kode 12 34567"))
         assertNull(OtpExtractor.extract("kode 34567 890"))
+        // Accepted cost of the 3+3 guard: a 3+3 code one space before a 3-digit number is lost.
+        assertNull(OtpExtractor.extract("Kode OTP 731 204 100 detik"))
     }
     @Test fun `a code next to a short number survives`() {
         assertEquals("123456", OtpExtractor.extract("Kode OTP 123456 5 menit"))
@@ -62,6 +64,29 @@ class OtpExtractorTest {
         assertEquals("731204", OtpExtractor.extract("Kode OTP 731 204"))
         assertEquals("731204", OtpExtractor.extract("Kode (OTP) 731 204"))
     }
+    @Test fun `an area code in parentheses is not a code`() {
+        assertNull(OtpExtractor.extract("Kode OTP. Hubungi (0361) 223 344"))
+        assertNull(OtpExtractor.extract("Kode OTP. Hub (0274) 512 345"))
+        assertNull(OtpExtractor.extract("Kode OTP. Hubungi (+6221) 500 888"))
+        assertEquals("4829", OtpExtractor.extract("Kode OTP Anda (4829) berlaku 5 menit"))
+        assertEquals("4829", OtpExtractor.extract("Kode OTP Anda: (4829)"))
+    }
+    @Test fun `3+3 groups inside a longer number are not a code`() {
+        assertNull(OtpExtractor.extract("Jangan berikan kode OTP. Hubungi CS 021 500 888"))
+        assertNull(OtpExtractor.extract("Kode OTP. CS 0812 345 678"))
+        assertEquals("731204", OtpExtractor.extract("Kode OTP 731 204"))
+        assertEquals("731204", OtpExtractor.extract("Kode 731 204 berlaku 5 menit"))
+        assertEquals("731204", OtpExtractor.extract("Kode (OTP) 731 204"))
+        assertEquals("731204", OtpExtractor.extract("10:42 731 204 adalah kode OTP"))
+    }
+    @Test fun `a number in a link path is not a code`() {
+        assertNull(OtpExtractor.extract("Kode OTP ada di link s.id/2041"))
+        assertNull(OtpExtractor.extract("Kode verifikasi: tsel.me/2041"))
+        assertEquals("2041", OtpExtractor.extract("Kode OTP AB/2041"))
+        assertEquals("482913", OtpExtractor.extract("OTP/482913"))
+        assertEquals("1234", OtpExtractor.extract("kode/1234"))
+        assertEquals("482913", OtpExtractor.extract("Kode OTP 482913 https://bank.co.id/v/2041"))
+    }
     @Test fun `a number grouped with no-break spaces is not a code`() {
         assertNull(OtpExtractor.extract("Kode OTP. Hubungi 0812\u00a03456\u00a07890"))
         assertNull(OtpExtractor.extract("kode 12\u00a03456"))
@@ -81,6 +106,7 @@ class OtpExtractorTest {
         assertNull(OtpExtractor.extract("Kode OTP. Tel. 1500888"))
         assertNull(OtpExtractor.extract("Kode OTP. Telp. 1500888"))
         assertNull(OtpExtractor.extract("Kode OTP. Hub.: 1500090"))
+        assertNull(OtpExtractor.extract("Jangan berikan kode OTP ke siapapun. Info hub. 14017"))
         assertEquals("482913", OtpExtractor.extract("Jangan berikan ke siapa pun via WA. 482913 adalah kode OTP"))
         assertEquals("482913", OtpExtractor.extract("Kode dikirim ke kartu. 482913 adalah OTP"))
         assertEquals("482913", OtpExtractor.extract("Tanya info. 482913 adalah kode OTP"))
