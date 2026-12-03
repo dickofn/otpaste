@@ -22,7 +22,7 @@ SpikeSmsReceiver ---- setPrimaryClip("SPIKE-1601") ----> paste in Messages = SPI
 |---|---|---|
 | Does `setPrimaryClip` work from the SMS receiver with the app closed? | `BACKGROUND_WRITE = yes` | `docs/screens/spike-5-paste-result.png` pasted `SPIKE-1601`; log `write ok marker=SPIKE-1601` |
 | Does the "Copy lagi" broadcast action write? | `ACTION_WRITE = yes` | `docs/screens/spike-8-paste-again-result.png` pasted `AGAIN-1887`; log `write ok marker=AGAIN-1887` |
-| Can the app read its own clip label from the background? | `OWN_CLIP_CHECK = no` | log `OWN_CLIP_IMMEDIATE=false`, `OWN_CLIP_AFTER_ACTION=false`, `OWN_CLIP_LATER=false` (three times) |
+| Can the app read its own clip label from the background? | `OWN_CLIP_CHECK = no` | log `OWN_CLIP_IMMEDIATE=false`, `OWN_CLIP_AFTER_ACTION=false`, `OWN_CLIP_LATER=false` (`OWN_CLIP_LATER` three times: alarm, and two explicit broadcasts) |
 
 ### Which branch of spec 4.2 the build follows
 
@@ -56,7 +56,7 @@ Notes that matter for Tasks 4 and 5:
 
 | Observation | Why it matters |
 |---|---|
-| The label read-back is `false` even right after our own write, inside the same receiver | Android blocks clipboard reads for a background app, so the label cannot be checked from a receiver. This is the platform rule, not a timing issue. The spike logged only the boolean, so it cannot say whether the read returned null or a different label |
+| The label read-back is `false` even right after our own write, inside the same receiver | This is consistent with Android's background clipboard-read restriction (Android 10+), so the label cannot be checked from a receiver. The spike had no focused-app positive control, so it did not prove the cause. "no" is the conservative branch either way. The spike logged only the boolean, so it cannot say whether the read returned null or a different label |
 | `AlarmManager.set` (inexact) fired 14.8 s after scheduling, not 10 s | Any delayed work in the app must not assume exact timing. The second check was also repeated with explicit broadcasts (`am broadcast -n`), same answer |
 | Android 13+ shows its own confirmation. After the SMS, a small clipboard overlay appeared bottom-left with the clip masked as dots (the sensitive flag worked): `docs/screens/spike-1-shade.png`. When pasting, a toast "Messages pasted from your clipboard" appeared: `docs/screens/spike-5-paste-result.png` | The system tells the user about the copy and the paste. The app does not need its own "copied" toast for the user to know |
 | The clip was marked with `EXTRA_IS_SENSITIVE` and still pasted normally | The sensitive flag hides the preview only, it does not stop pasting |
