@@ -3,7 +3,7 @@
 Android app, plain Kotlin + Jetpack Compose, single module `app`. Package
 `io.github.dickofn.otpaste`. Public repo `dickofn/otpaste`.
 
-**Status:** v1.0.1 released 2026-12-03 (issues #1 to #9; v0.9.0 kept as a pre-release). The v1 plan is
+**Status:** v1.0.2 released 2026-12-03 (detector fixes #10 to #12; v0.9.0 kept as a pre-release). The v1 plan is
 done; fixes go out as 1.0.x by tagging. Open: the owner's phone check (spike repeat,
 restricted settings from a Files-app install, a real bank OTP) and Android developer
 verification for Indonesia.
