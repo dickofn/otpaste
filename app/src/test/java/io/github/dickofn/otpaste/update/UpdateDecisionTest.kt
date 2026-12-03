@@ -1,0 +1,72 @@
+package io.github.dickofn.otpaste.update
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class UpdateDecisionTest {
+    private fun rel(tag: String, vararg assets: String, host: String = "https://github.com"): String {
+        val list = assets.joinToString(",") {
+            """{"name":"$it","size":100,"browser_download_url":"$host/dickofn/otpaste/releases/download/$tag/$it"}"""
+        }
+        return """{"tag_name":"$tag","assets":[$list]}"""
+    }
+
+    private fun failedReason(state: UpdateState): String = (state as UpdateState.Failed).reason
+
+    @Test
+    fun sameOrOlderRemoteIsUpToDate() {
+        assertEquals(UpdateState.UpToDate, decide("1.0.0", 200, rel("v1.0.0", "otpaste-1.0.0.apk")))
+        assertEquals(UpdateState.UpToDate, decide("1.1.0", 200, rel("v1.0.0", "otpaste-1.0.0.apk")))
+    }
+
+    @Test
+    fun newerRemoteIsAvailable() {
+        val state = decide("1.0.0", 200, rel("v1.0.1", "otpaste-1.0.1.apk"))
+        assertTrue(state is UpdateState.Available)
+        state as UpdateState.Available
+        assertEquals("1.0.1", state.version)
+        assertEquals(100L, state.apkSize)
+        assertTrue(state.apkUrl.startsWith("https://github.com/"))
+    }
+
+    @Test
+    fun noApkIsFailedNeverUpToDate() {
+        assertTrue(decide("1.0.0", 200, rel("v1.0.1")) is UpdateState.Failed)
+        assertTrue(decide("1.0.0", 200, rel("v1.0.1", "notes.txt")) is UpdateState.Failed)
+        assertEquals("no APK in release", failedReason(decide("1.0.0", 200, rel("v1.0.1"))))
+        assertEquals("no APK in release", failedReason(decide("1.0.1", 200, rel("v1.0.1"))))
+    }
+
+    @Test
+    fun badTagIsFailed() {
+        assertEquals("bad version tag", failedReason(decide("1.0.0", 200, rel("nightly", "otpaste.apk"))))
+    }
+
+    @Test
+    fun httpErrors() {
+        assertEquals("HTTP 404", failedReason(decide("1.0.0", 404, null)))
+        assertEquals("HTTP 500", failedReason(decide("1.0.0", 500, null)))
+        assertEquals(UpdateState.RateLimited, decide("1.0.0", 403, null))
+        assertEquals(UpdateState.RateLimited, decide("1.0.0", 429, null))
+    }
+
+    @Test
+    fun unparseableBodyIsFailed() {
+        assertEquals("bad response", failedReason(decide("1.0.0", 200, "not json")))
+        assertEquals("bad response", failedReason(decide("1.0.0", 200, null)))
+        assertEquals("bad response", failedReason(decide("1.0.0", 200, """{"assets":[]}""")))
+    }
+
+    @Test
+    fun assetMustBeOnGithub() {
+        val body = rel("v1.0.1", "otpaste-1.0.1.apk", host = "http://evil.example")
+        assertEquals("bad asset url", failedReason(decide("1.0.0", 200, body)))
+    }
+
+    @Test
+    fun devBuildCountsAsZero() {
+        assertTrue(decide("0.0.0-dev", 200, rel("v1.0.0", "otpaste-1.0.0.apk")) is UpdateState.Available)
+        assertTrue(decide("garbage", 200, rel("v0.0.1", "otpaste-0.0.1.apk")) is UpdateState.Available)
+    }
+}
