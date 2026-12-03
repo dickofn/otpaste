@@ -38,11 +38,13 @@ object OtpExtractor {
         RegexOption.IGNORE_CASE,
     )
 
-    // A field name, optionally followed by a period, a colon, or both, with spaces allowed before
-    // the colon (`Rek:`, `No. Rek: `, `No.: `, `Hub : `, `Ref. `).
+    // A field name, bare or followed by a colon (an optional period and spaces may come before
+    // the colon: `Rek:`, `No.: `, `Hub : `). A period alone counts only after the abbreviations
+    // written that way before a number (`Ref. `, `No. `, `Telp. `), so a sentence that ends in a
+    // field word (`via WA. 482913`) does not hide the code after it.
     private val NOT_CODE = Regex(
-        "(?<![A-Za-z])(call|hub|hubungi|telp|tel|wa|info|rek|rekening|ref|" +
-            "kartu|card|no)(\\.?$SPACE*:|\\.)?$SPACE*$",
+        "(?<![A-Za-z])((call|hub|hubungi|telp|tel|wa|info|rek|rekening|ref|" +
+            "kartu|card|no)(\\.?$SPACE*:)?|(ref|rek|no|telp|tel)\\.)$SPACE*$",
         RegexOption.IGNORE_CASE,
     )
 

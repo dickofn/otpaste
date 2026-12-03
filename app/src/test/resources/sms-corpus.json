@@ -46,5 +46,7 @@
   {"label":"field name with a space before the colon (synthetic)","expected":null,"body":"Kode OTP. Hub : 1500090"},
   {"label":"field name with a period and no colon (synthetic)","expected":null,"body":"Kode OTP. Ref. 20931"},
   {"label":"code word with a space before the colon (synthetic)","expected":"482913","body":"Kode OTP : 482913"},
-  {"label":"4-digit code after letters and a slash (synthetic)","expected":"2041","body":"Kode OTP AB/2041"}
+  {"label":"4-digit code after letters and a slash (synthetic)","expected":"2041","body":"Kode OTP AB/2041"},
+  {"label":"code after a sentence ending in a field word (synthetic)","expected":"482913","body":"Jangan berikan ke siapa pun via WA. 482913 adalah kode OTP"},
+  {"label":"abbreviated field name with a period (synthetic)","expected":null,"body":"Kode OTP. Telp. 1500888"}
 ]

@@ -75,6 +75,16 @@ class OtpExtractorTest {
         assertEquals("482913", OtpExtractor.extract("Kode OTP : 482913"))
         assertEquals("482913", OtpExtractor.extract("Kode OTP 482913. Ref. 20931"))
     }
+    @Test fun `a bare period counts only after ref, rek, no, tel and telp`() {
+        assertNull(OtpExtractor.extract("Kode OTP. Rek. 12345678"))
+        assertNull(OtpExtractor.extract("Kode OTP. No. 12345678"))
+        assertNull(OtpExtractor.extract("Kode OTP. Tel. 1500888"))
+        assertNull(OtpExtractor.extract("Kode OTP. Telp. 1500888"))
+        assertNull(OtpExtractor.extract("Kode OTP. Hub.: 1500090"))
+        assertEquals("482913", OtpExtractor.extract("Jangan berikan ke siapa pun via WA. 482913 adalah kode OTP"))
+        assertEquals("482913", OtpExtractor.extract("Kode dikirim ke kartu. 482913 adalah OTP"))
+        assertEquals("482913", OtpExtractor.extract("Tanya info. 482913 adalah kode OTP"))
+    }
     @Test fun `exclusion words only count as whole words`() {
         assertEquals("123456", OtpExtractor.extract("Kode OTP Domino 123456"))
         assertEquals("482913", OtpExtractor.extract("Kode OTP utk sewa 482913"))
