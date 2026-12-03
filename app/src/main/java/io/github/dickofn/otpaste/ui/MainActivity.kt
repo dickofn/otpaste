@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private var permissions by mutableStateOf(PermissionState(false, false, false))
     private var notificationNeed = NotificationFix.RequestPermission
     private var unusedRestricted by mutableStateOf(false)
+    private var unusedStatusRequest = 0
     private var notificationMinutes by mutableIntStateOf(Prefs.DEFAULT_NOTIFICATION_MINUTES)
     private var clipboardClearMinutes by mutableIntStateOf(Prefs.DEFAULT_CLIPBOARD_CLEAR_MINUTES)
 
@@ -153,12 +154,15 @@ class MainActivity : AppCompatActivity() {
     /**
      * Android 11+ can pause an app that has not been opened for months, and OTPaste is set up once
      * and then left alone. The status comes back asynchronously; it is read again on every resume,
-     * so turning the setting off clears the warning on return.
+     * so turning the setting off clears the warning on return. Only the latest request's answer
+     * counts: an older one that finishes last would otherwise bring back a stale warning.
      */
     private fun refreshUnusedAppRestrictions() {
+        val request = ++unusedStatusRequest
         val future = PackageManagerCompat.getUnusedAppRestrictionsStatus(this)
         future.addListener(
             {
+                if (request != unusedStatusRequest) return@addListener
                 unusedRestricted = try {
                     warnAboutUnusedAppRestrictions(future.get())
                 } catch (_: Exception) {
@@ -201,9 +205,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** In its own task, so the launcher icon does not show App info while it is open. */
     private fun openAppInfo() {
         startSafely(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
 

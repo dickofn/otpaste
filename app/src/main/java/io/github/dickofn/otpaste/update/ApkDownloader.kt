@@ -125,7 +125,7 @@ object ApkDownloader {
             ?.let { ReadyApk(it.second, it.third) }
     }
 
-    /** Deletes [apk] once a newer version is available. Reads the disk: call it off the main thread. */
+    /** Deletes [apk] once a newer version is available. Deletes a file: call it off the main thread. */
     fun discard(apk: ReadyApk) {
         apk.file.delete()
     }
